@@ -16,6 +16,13 @@ App di bordo per la Peugeot 208 Rally4: cruscotto dal vivo, registrazione delle 
 - Cronometro "Giri": passa sulla linea, "Imposta traguardo qui", poi REC: ogni passaggio conta un giro.
 - A fine prova "Scarica CSV" e caricalo nell'Engineer Book, modulo Dati PS.
 
+## Prove con coordinate (partenza, giro e arrivo automatici)
+- "Prove speciali · coordinate" → "+ Aggiungi prova": nome, Inizio prova, Linea del giro (facoltativa), Fine prova, Giri previsti.
+- Coordinate in gradi decimali (44.123456, 10.987654), in gradi-minuti-secondi o link lungo di Google Maps; in ricognizione puoi premere "Qui" sul punto.
+- Con "Partenza e arrivo automatici" attivo: la vettura ferma entro 50 m dall'inizio prova si arma ("Al via"); la registrazione parte nell'istante dello scatto, ogni passaggio sulla linea del giro è un giro, al fine prova si ferma da sola.
+- Con i giri previsti, il fine prova vale solo dopo quel numero di passaggi sulla linea del giro; se giro e fine sono lo stesso punto si ferma all'ultimo giro.
+- Usa gli stessi nomi delle PS dell'Engineer Book: il CSV si collega da solo alla PS giusta.
+
 ## Diretta verso l'assistenza
 - In vettura: "Diretta verso l'assistenza" → codice squadra → "Attiva diretta".
 - In assistenza: stessa app, modalità "Assistenza", stesso codice → "Collega".
