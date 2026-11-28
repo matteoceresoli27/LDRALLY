@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#060706">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>R4 Live · RAN Sport</title>
+<style>
+/* R4 Live: cruscotto di bordo e vista assistenza per la Peugeot 208 Rally4 — si legge con il casco, al sole e di notte */
+:root{--bg:#060706;--s1:#0f1210;--s2:#171b18;--line:#283029;--fg:#f1f4f0;--mut:#9aa49c;--acc:#27e03d;--ink:#03160a;--red:#e8141f;--amb:#f3b23b;--blue:#7fb4ff;
+  --fd:"Arial Narrow","Roboto Condensed",Arial,sans-serif;--fb:system-ui,"Segoe UI",Roboto,sans-serif;--fn:ui-monospace,"Roboto Mono",Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 var(--fb)}
+body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.wrap{max-width:1100px;margin:0 auto;padding:10px 12px 40px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+header img{height:34px}
+h1{margin:0;font:italic 800 24px var(--fd);text-transform:uppercase;letter-spacing:.02em;flex:1}h1 span{color:var(--acc)}
+.seg{display:flex;gap:3px;background:var(--s1);border:1px solid var(--line);border-radius:4px;padding:3px}
+.seg button{border:0;background:none;color:var(--fg);font:700 14px var(--fb);padding:8px 14px;min-height:40px;cursor:pointer;border-radius:3px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:700 12px var(--fn);padding:3px 8px;border-radius:3px;background:var(--s2);color:var(--mut)}
+.chip.ok{background:#0f3519;color:var(--acc)}.chip.warn{background:#2c220e;color:var(--amb)}.chip.bad{background:#3a1416;color:#ff8a8f}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 140px}
+label,.lbl{font-size:12px;font-weight:600;color:var(--mut)}
+input,select{font:600 16px var(--fb);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;min-height:44px;width:100%}
+.btn{font:700 15px var(--fb);border-radius:4px;padding:10px 16px;min-height:48px;cursor:pointer;border:1px solid var(--line);background:var(--s2);color:var(--fg)}
+.btn.pri{background:var(--acc);color:var(--ink);border-color:var(--acc)}
+.btn.rec{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;min-width:150px}
+.btn.rec.on{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(232,20,31,.3)}}
+.btn:disabled{opacity:.45}
+.dash{display:grid;gap:10px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:700px){.dash{grid-template-columns:1fr}}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:10px;min-height:150px}
+.spd{font:800 clamp(72px,22vw,150px)/.9 var(--fn);letter-spacing:-.04em}.spd small{font-size:18px;color:var(--mut);letter-spacing:0;margin-left:6px}
+.tmr{font:800 clamp(40px,11vw,72px)/1 var(--fn);color:var(--acc)}
+.sub{font:600 14px var(--fn);color:var(--mut)}
+.gg{position:relative;background:var(--s1);border:1px solid var(--line);border-radius:6px;aspect-ratio:1;max-height:360px;width:100%;margin:0 auto}
+.gg canvas,.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.gvals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gvals div{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;text-align:center}
+.gvals b{display:block;font:800 22px var(--fn)}.gvals span{font-size:11px;color:var(--mut)}
+.laps{display:flex;flex-direction:column;gap:4px;font:700 18px var(--fn)}
+.laps div{display:flex;justify-content:space-between;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 10px}
+.laps div.best{border-color:var(--acc);color:var(--acc)}
+.map{position:relative;background:#0a0d0b;border:1px solid var(--line);border-radius:6px;height:min(62vh,520px)}
+.attr{position:absolute;right:4px;bottom:2px;font-size:10px;color:#ccc;background:rgba(0,0,0,.5);padding:0 4px}
+.list{display:flex;flex-direction:column;gap:6px}
+.list .it{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--line);padding:2px 10px}
+.note.w{border-color:var(--amb);color:var(--amb)}
+details summary{cursor:pointer;color:var(--acc);font-weight:700;min-height:36px;display:flex;align-items:center}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:var(--ink);padding:10px 18px;font-weight:700;border-radius:4px;z-index:9}
+body.drive .setup{display:none}
+</style></head><body>
+<div class="wrap">
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span></h1>
+  <div class="seg" role="group" aria-label="Modalità"><button type="button" data-mode="car" aria-pressed="true">Vettura</button><button type="button" data-mode="box" aria-pressed="false">Assistenza</button></div></header>
+
+<!-- ===================== VETTURA ===================== -->
+<section id="car" class="wrap" style="padding:0">
+  <div class="chips"><span class="chip" id="stGps">GPS spento</span><span class="chip" id="stImu">Sensori spenti</span><span class="chip" id="stAl">Assi non allineati</span><span class="chip" id="stLive">Live spento</span></div>
+  <div class="card setup">
+    <div class="row">
+      <div class="field"><label for="sName">Prova / sessione</label><input id="sName" placeholder="Es. PS3 Passo Nero"></div>
+      <div class="field" style="flex:0 1 110px"><label for="sPass">Passaggio</label><select id="sPass"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      <div class="field" style="flex:0 1 200px"><span class="lbl">Cronometro</span><div class="seg"><button type="button" data-tm="ps" aria-pressed="true">PS</button><button type="button" data-tm="laps" aria-pressed="false">Giri</button></div></div>
+    </div>
+    <div class="row">
+      <button class="btn pri" type="button" id="bStart">Avvia sensori</button>
+      <button class="btn" type="button" id="bCal">Calibra (vettura ferma)</button>
+      <button class="btn" type="button" id="bFin">Imposta traguardo qui</button>
+      <button class="btn" type="button" id="bDrive">Solo cruscotto</button>
+    </div>
+    <div class="note" id="finInfo"></div>
+  </div>
+  <div class="dash">
+    <div class="big"><div class="spd" id="vSpd">0<small>km/h</small></div><div class="tmr" id="vTmr">0:00.0</div><div class="sub" id="vSub">—</div>
+      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn rec" type="button" id="bRec">● REC</button></div></div>
+    <div class="card" style="padding:8px"><div class="gg"><canvas id="ggCar"></canvas></div>
+      <div class="gvals"><div><b id="gL">0.00</b><span>long. g</span></div><div><b id="gT">0.00</b><span>lat. g</span></div><div><b id="gBr">0.00</b><span>max frenata</span></div><div><b id="gLa">0.00</b><span>max laterale</span></div></div></div>
+  </div>
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Giri / tempi</b><span class="sub" id="vDist">0.00 km</span></div><div class="laps" id="vLaps"></div></div>
+  <div class="card setup"><b>Sessioni registrate</b><div class="list" id="sess"></div>
+    <div class="note">Il file CSV si carica nell'Engineer Book, modulo Dati PS. Le sessioni restano su questo telefono finché non le elimini.</div></div>
+  <details class="card setup"><summary>Diretta verso l'assistenza</summary>
+    <div class="row"><div class="field"><label for="lCode">Codice squadra</label><input id="lCode" autocomplete="off"></div>
+      <div class="field" style="flex:0 1 160px"><label for="lMs">Invio ogni</label><select id="lMs"><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+      <button class="btn" type="button" id="bLive">Attiva diretta</button></div>
+    <div class="field"><label for="lBroker">Server</label><input id="lBroker"></div>
+    <div class="note">In assistenza aprite R4 Live, scegliete "Assistenza" e inserite lo stesso codice. I dati passano da un server MQTT pubblico: chi conosce il codice può vederli, quindi usate un codice lungo e non banale.</div>
+  </details>
+</section>
+
+<!-- ===================== ASSISTENZA ===================== -->
+<section id="box" class="wrap hide" style="padding:0">
+  <div class="card"><div class="row"><div class="field"><label for="bCode">Codice squadra</label><input id="bCode" autocomplete="off"></div>
+    <button class="btn pri" type="button" id="bConn">Collega</button>
+    <label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="bTiles" style="width:22px;min-height:22px" checked> Mappa di sfondo</label></div>
+    <div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span></div></div>
+  <div class="dash">
+    <div class="map" id="mapBox"><canvas id="map"></canvas><span class="attr" id="attr">© OpenStreetMap</span></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="big" style="min-height:120px"><div class="spd" id="bSpd" style="font-size:clamp(56px,14vw,110px)">–<small>km/h</small></div><div class="tmr" id="bTmr" style="font-size:clamp(32px,8vw,54px)">–</div></div>
+      <div class="card" style="padding:8px"><div class="gg" style="max-height:260px"><canvas id="ggBox"></canvas></div>
+        <div class="gvals"><div><b id="bgL">–</b><span>long. g</span></div><div><b id="bgT">–</b><span>lat. g</span></div><div><b id="bVm">–</b><span>v max</span></div><div><b id="bDs">–</b><span>km</span></div></div></div>
+      <div class="card"><b>Giri / tempi</b><div class="laps" id="bLaps"></div></div>
+      <button class="btn" type="button" id="bClr">Pulisci traccia</button>
+    </div>
+  </div>
+</section>
+</div>
+<div class="toast hide" id="toast"></div>
+<script>
+{
+/* ---------- utilità ---------- */
+const $=s=>document.querySelector(s),G=9.80665;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),2500)};
+const ls=(k,d)=>{try{const v=localStorage.getItem('r4l_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem('r4l_'+k,JSON.stringify(v))}catch(e){}};
+const tfmt=s=>{if(!isFinite(s))return '–';const m=Math.floor(s/60),r=(s-m*60).toFixed(1).padStart(4,'0');return m+':'+r};
+const rad=d=>d*Math.PI/180;
+const hav=(a,b,c,d)=>{const R=6371000,x=rad(c-a),y=rad(d-b),h=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const bearing=(a,b,c,d)=>{const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360};
+const angd=(a,b)=>{let d=(b-a+540)%360-180;return d};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,6).toUpperCase();
+
+/* ---------- MQTT minimo su WebSocket (3.1.1, QoS 0) ---------- */
+const enc=s=>new TextEncoder().encode(s),dec=b=>new TextDecoder().decode(b),u8=a=>new Uint8Array(a);
+const cat=(...a)=>{const n=a.reduce((x,y)=>x+y.length,0),o=new Uint8Array(n);let k=0;a.forEach(x=>{o.set(x,k);k+=x.length});return o};
+const mstr=s=>{const b=enc(s);return cat(u8([b.length>>8,b.length&255]),b)};
+const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return u8(o)};
+class MQ{
+  constructor(url,on){this.url=url;this.on=on;this.subs=new Set();this.ok=false;this.buf=new Uint8Array(0);this.stop=false;this.id='r4l-'+Math.random().toString(36).slice(2,10);this.open()}
+  open(){let ws;try{ws=new WebSocket(this.url,'mqtt')}catch(e){this.retry();return}this.ws=ws;ws.binaryType='arraybuffer';this.buf=new Uint8Array(0);
+    ws.onopen=()=>this.send(this.pkt(0x10,cat(mstr('MQTT'),u8([4,2,0,30])),mstr(this.id)));
+    ws.onmessage=e=>{this.buf=cat(this.buf,new Uint8Array(e.data));this.parse()};
+    ws.onclose=()=>{this.ok=false;clearInterval(this.pi);this.on('state','off');if(!this.stop)this.retry()};
+    ws.onerror=()=>{try{ws.close()}catch(e){}}}
+  retry(){clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.stop)this.open()},3000)}
+  close(){this.stop=true;clearInterval(this.pi);clearTimeout(this.rt);try{this.ws&&this.ws.close()}catch(e){}}
+  pkt(type,vh,pl){const body=cat(vh||u8([]),pl||u8([]));return cat(u8([type]),vlen(body.length),body)}
+  send(b){if(this.ws&&this.ws.readyState===1)this.ws.send(b)}
+  parse(){for(;;){const b=this.buf;if(b.length<2)return;let mul=1,len=0,i=1,by;do{if(i>=b.length)return;by=b[i++];len+=(by&127)*mul;mul*=128}while(by&128);
+    if(b.length<i+len)return;const type=b[0]>>4,qos=(b[0]>>1)&3,body=b.slice(i,i+len);this.buf=b.slice(i+len);
+    if(type===2){if(body[1]===0){this.ok=true;this.on('state','on');this.subs.forEach(t=>this.sub0(t));clearInterval(this.pi);this.pi=setInterval(()=>this.send(u8([0xC0,0])),20000)}else this.on('state','refused')}
+    else if(type===3){const tl=(body[0]<<8)|body[1];let p=2+tl;if(qos>0)p+=2;this.on('msg',dec(body.subarray(2,2+tl)),dec(body.subarray(p)))}}}
+  sub(t){this.subs.add(t);if(this.ok)this.sub0(t)}
+  sub0(t){this.pid=(this.pid||0)%65000+1;this.send(this.pkt(0x82,u8([this.pid>>8,this.pid&255]),cat(mstr(t),u8([0]))))}
+  pub(t,s){if(!this.ok)return false;this.send(this.pkt(0x30,mstr(t),enc(s)));return true}
+}
+const DEF_BROKER='wss://broker.hivemq.com:8884/mqtt';
+const topic=code=>'r4live/'+code.trim().toLowerCase().replace(/[^a-z0-9-]/g,'')+'/car';
+
+/* ---------- stato ---------- */
+const S={mode:ls('mode','car'),tm:ls('tm','ps'),cal:ls('cal',null),theta:ls('theta',null),latSign:ls('latSign',1),fin:ls('fin',null),
+  sens:false,gps:null,prev:null,acc:{u:0,v:0,n:0},F:{uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0},gl:0,gt:0,gv:0,gpsG:{gl:0,gt:0},trail:[],
+  rec:null,dist:0,max:{br:0,la:0},calib:null,live:null,lastPub:0,wake:null};
+/* ---------- sensori ---------- */
+function basis(g){const m=Math.hypot(...g),n=g.map(x=>x/m),t=Math.abs(n[0])<.9?[1,0,0]:[0,1,0],d=t[0]*n[0]+t[1]*n[1]+t[2]*n[2];
+  let e1=t.map((x,i)=>x-d*n[i]);const l=Math.hypot(...e1);e1=e1.map(x=>x/l);const e2=[n[1]*e1[2]-n[2]*e1[1],n[2]*e1[0]-n[0]*e1[2],n[0]*e1[1]-n[1]*e1[0]];return{g,n,e1,e2}}
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const r=[a.x,a.y,a.z];
+  if(!S.imuSeen){S.imuSeen=true;setChip('#stImu','Sensori attivi','ok')}
+  if(S.calib){S.calib.push(r);return}
+  if(!S.cal)return;const c=S.cal,d=[r[0]-c.g[0],r[1]-c.g[1],r[2]-c.g[2]];
+  const u=d[0]*c.e1[0]+d[1]*c.e1[1]+d[2]*c.e1[2],v=d[0]*c.e2[0]+d[1]*c.e2[1]+d[2]*c.e2[2],w=d[0]*c.n[0]+d[1]*c.n[1]+d[2]*c.n[2];
+  S.acc.u+=u;S.acc.v+=v;S.acc.n++;
+  if(S.theta!=null){const co=Math.cos(S.theta),si=Math.sin(S.theta),gl=(u*co+v*si)/G,gt=S.latSign*(-u*si+v*co)/G,k=.25;S.gl+=k*(gl-S.gl);S.gt+=k*(gt-S.gt);S.gv+=k*(w/G-S.gv)}
+  const t=performance.now();if(S.rec&&t-S.rec.lastLog>=50){S.rec.lastLog=t;logRow()}}
+function onGps(p){const c=p.coords,t=p.timestamp/1000;let v=c.speed;const pr=S.prev;
+  setChip('#stGps',`GPS ±${Math.round(c.accuracy)} m`,c.accuracy<=10?'ok':c.accuracy<=25?'warn':'bad');
+  let h=c.heading;if(pr){const dd=hav(pr.lat,pr.lon,c.latitude,c.longitude),dt=t-pr.t;if(v==null&&dt>0)v=dd/dt;if((h==null||isNaN(h))&&dd>3)h=bearing(pr.lat,pr.lon,c.latitude,c.longitude);
+    if(h==null||isNaN(h))h=pr.h;
+    if(dt>0.15&&dt<4){const al=(v-pr.v)/dt,yaw=rad(angd(pr.h??h,h??pr.h))/dt,ay=v*yaw;S.gpsG={gl:al/G,gt:ay/G};
+      if(S.cal&&S.acc.n>2){const mu=S.acc.u/S.acc.n,mv=S.acc.v/S.acc.n,F=S.F;
+        if(Math.abs(al)>0.8&&v>3){F.uu+=mu*mu;F.uv+=mu*mv;F.vv+=mv*mv;F.ul+=mu*al;F.vl+=mv*al;F.n++;
+          if(F.n>=8){const det=F.uu*F.vv-F.uv*F.uv;if(Math.abs(det)>1e-6){const A=(F.vv*F.ul-F.uv*F.vl)/det,B=(F.uu*F.vl-F.uv*F.ul)/det;S.theta=Math.atan2(B,A);lsSet('theta',S.theta);if(!S.alOk){S.alOk=true;setChip('#stAl','Assi allineati','ok')}}}}
+        if(S.theta!=null&&Math.abs(ay)>1.5&&v>5){const lat=-mu*Math.sin(S.theta)+mv*Math.cos(S.theta);F.sg+=lat*ay;S.latSign=F.sg>=0?1:-1;lsSet('latSign',S.latSign)}}
+      if(S.rec)S.dist+=dd;}
+    S.acc={u:0,v:0,n:0}}
+  S.gps={lat:c.latitude,lon:c.longitude,v:v||0,h:h??0,acc:c.accuracy,t};S.prev={...S.gps};
+  if(S.theta==null||!S.sens){S.gl=S.gpsG.gl;S.gt=S.gpsG.gt}
+  if(S.rec&&!S.imuSeen)logRow();
+  lapCheck();}
+function setChip(id,t,c){const e=$(id);e.textContent=t;e.className='chip '+(c||'')}
+async function startSensors(){
+  if(S.sens)return;S.sens=true;$('#bStart').textContent='Sensori attivi';$('#bStart').disabled=true;
+  if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}
+  window.addEventListener('devicemotion',onMotion);
+  if(navigator.geolocation)S.watch=navigator.geolocation.watchPosition(onGps,e=>setChip('#stGps','GPS: '+(e.code===1?'permesso negato':'non disponibile'),'bad'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  else setChip('#stGps','GPS non disponibile','bad');
+  wake();setTimeout(()=>{if(!S.imuSeen)setChip('#stImu','Accelerometro non disponibile: uso il GPS','warn')},3000);
+  if(S.cal&&S.theta!=null){S.alOk=true;setChip('#stAl','Assi allineati (salvati)','ok')}else if(!S.cal)toast('Con la vettura ferma premi "Calibra"')}
+async function wake(){try{if('wakeLock' in navigator)S.wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.sens)wake()});
+function calibrate(){if(!S.sens){toast('Avvia prima i sensori');return}S.calib=[];setChip('#stAl','Calibro… non muovere la vettura','warn');
+  setTimeout(()=>{const a=S.calib;S.calib=null;if(!a||a.length<10){setChip('#stAl','Calibrazione non riuscita','bad');return}
+    const g=[0,1,2].map(i=>a.reduce((s,r)=>s+r[i],0)/a.length);S.cal=basis(g);lsSet('cal',S.cal);S.theta=null;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};lsSet('theta',null);S.alOk=false;
+    setChip('#stAl','Calibrato: si allinea nei primi minuti di guida','warn');toast('Calibrato. Gli assi si allineano da soli con le prime frenate')},1500)}
+
+/* ---------- registrazione e cronometro ---------- */
+function logRow(){const r=S.rec,g=S.gps;if(!r)return;const t=(performance.now()-r.t0)/1000;
+  r.rows.push([+t.toFixed(3),g?+g.lat.toFixed(7):'',g?+g.lon.toFixed(7):'',g?+(g.v*3.6).toFixed(2):'',g?+(g.h||0).toFixed(1):'',+S.dist.toFixed(1),+S.gl.toFixed(3),+S.gt.toFixed(3),+S.gv.toFixed(3),r.mode==='laps'?(r.lastCross==null?0:r.laps.length+1):1])}
+function startRec(){if(!S.sens){toast('Avvia prima i sensori');return}
+  S.rec={id:Date.now(),name:$('#sName').value.trim()||'Sessione',pass:$('#sPass').value,mode:S.tm,t0:performance.now(),lastLog:0,rows:[],laps:[],lastCross:null,date:new Date().toISOString()};
+  S.dist=0;S.max={br:0,la:0};if(S.tm==='laps')S.rec.lastCross=null;
+  $('#bRec').textContent='■ STOP';$('#bRec').classList.add('on');}
+function stopRec(){const r=S.rec;if(!r)return;S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
+  r.dur=(performance.now()-r.t0)/1000;r.dist=S.dist;r.vmax=Math.max(0,...r.rows.map(x=>+x[3]||0));delete r.lastLog;
+  saveSess(r).then(listSess);toast('Sessione salvata: '+r.name);pubNow(true)}
+function lapCheck(){const r=S.rec,g=S.gps,f=S.fin;if(!r||!g||!f)return;const d=hav(g.lat,g.lon,f.lat,f.lon),now=(performance.now()-r.t0)/1000;
+  const ok=d<30&&Math.abs(angd(g.h,f.h))<75;
+  if(ok){if(!r.zone||d<r.zone.d)r.zone={d,t:now};return}
+  if(r.zone){const tc=r.zone.t;r.zone=null;
+    if(r.mode==='ps'){if(tc>20){r.laps.push(tc);stopRec();toast('Arrivo PS: '+tfmt(tc))}return}
+    if(r.lastCross==null){r.lastCross=tc;toast('Giro lanciato');return}
+    if(tc-r.lastCross>15){r.laps.push(tc-r.lastCross);r.lastCross=tc;toast('Giro '+r.laps.length+': '+tfmt(r.laps[r.laps.length-1]))}}}
+function setFin(){if(!S.gps){toast('Aspetta il segnale GPS');return}S.fin={lat:S.gps.lat,lon:S.gps.lon,h:S.gps.h||0};lsSet('fin',S.fin);finInfo();toast('Traguardo salvato')}
+function finInfo(){$('#finInfo').textContent=S.fin?`Traguardo: ${S.fin.lat.toFixed(5)}, ${S.fin.lon.toFixed(5)} · direzione ${Math.round(S.fin.h)}°. In modalità PS la registrazione si ferma da sola al passaggio; in modalità Giri conta ogni giro.`:'Nessun traguardo: in modalità PS fermi tu la registrazione con STOP. Per i giri passa sulla linea e premi "Imposta traguardo qui".'}
+
+/* ---------- archivio sessioni (IndexedDB) ---------- */
+let DB=null;
+function db(){return new Promise((ok,ko)=>{if(DB)return ok(DB);const q=indexedDB.open('r4live',1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id'});q.onsuccess=()=>ok(DB=q.result);q.onerror=()=>ko(q.error)})}
+async function saveSess(r){const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
+async function allSess(){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
+async function delSess(id){const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
+function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
+  return h.concat(r.rows.map(x=>x.join(','))).join('\n')}
+async function listSess(){const L=(await allSess()).sort((a,b)=>b.id-a.id);
+  $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${(r.dist/1000).toFixed(2)} km · ${r.laps.length?r.laps.length+' tempi':'—'}</span></div>
+    <div class="row"><button class="btn" type="button" data-dl="${r.id}">Scarica CSV</button><button class="btn" type="button" data-del="${r.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna sessione.</div>'}
+async function download(id){const r=(await allSess()).find(x=>x.id===+id);if(!r)return;const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+
+/* ---------- diretta ---------- */
+function liveToggle(){if(S.live){S.live.close();S.live=null;$('#bLive').textContent='Attiva diretta';setChip('#stLive','Live spento');return}
+  const code=$('#lCode').value.trim();if(code.length<4){toast('Codice di almeno 4 caratteri');return}lsSet('code',code);lsSet('broker',$('#lBroker').value.trim());
+  S.topic=topic(code);S.live=new MQ($('#lBroker').value.trim()||DEF_BROKER,(k,a)=>{if(k==='state')setChip('#stLive',a==='on'?'Live in onda':'Live: riconnessione…',a==='on'?'ok':'warn')});
+  $('#bLive').textContent='Ferma diretta'}
+function pubNow(force){if(!S.live)return;const now=Date.now(),ms=+$('#lMs').value||500;if(!force&&now-S.lastPub<ms)return;S.lastPub=now;const g=S.gps,r=S.rec;
+  S.live.pub(S.topic,JSON.stringify({t:now,la:g?+g.lat.toFixed(6):null,lo:g?+g.lon.toFixed(6):null,v:g?+(g.v*3.6).toFixed(1):null,h:g?Math.round(g.h||0):null,gl:+S.gl.toFixed(2),gt:+S.gt.toFixed(2),
+    rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2)}))}
+
+/* ---------- grafica ---------- */
+function ggDraw(cv,trail,gl,gt){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const cx=W/2,cy=H/2,R=Math.min(W,H)/2-14,sc=R/1.5;
+  x.strokeStyle='#283029';x.lineWidth=1;[0.5,1,1.5].forEach(g=>{x.beginPath();x.arc(cx,cy,g*sc,0,7);x.stroke()});x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.moveTo(cx,cy-R);x.lineTo(cx,cy+R);x.stroke();
+  x.fillStyle='#9aa49c';x.font='11px monospace';x.fillText('1.0 g',cx+sc+3,cy-3);x.fillText('frenata',cx+4,cy+R-2);x.fillText('accel.',cx+4,cy-R+10);
+  trail.forEach((p,i)=>{x.fillStyle=`rgba(39,224,61,${(i+1)/trail.length*.5})`;x.beginPath();x.arc(cx+p[1]*sc,cy+p[0]*sc*-1,3,0,7);x.fill()});
+  x.fillStyle='#27e03d';x.beginPath();x.arc(cx+gt*sc,cy-gl*sc,8,0,7);x.fill()}
+function lapsHtml(L,live){if(!L||!L.length)return '<div class="sub" style="font:500 13px system-ui">Nessun tempo ancora</div>';const b=Math.min(...L);
+  return L.map((t,i)=>`<div class="${t===b&&L.length>1?'best':''}"><span>${i+1}</span><span>${tfmt(t)}</span></div>`).reverse().slice(0,8).join('')}
+let ggTrail=[];
+function carLoop(){const g=S.gps,r=S.rec;
+  $('#vSpd').innerHTML=(g?Math.round(g.v*3.6):0)+'<small>km/h</small>';
+  const el=r?(performance.now()-r.t0)/1000:null;$('#vTmr').textContent=r?(r.mode==='laps'&&r.lastCross!=null?tfmt(el-r.lastCross):tfmt(el)):'0:00.0';
+  $('#vSub').textContent=r?`${r.name} · P${r.pass} · ${r.mode==='laps'?(r.lastCross==null?'attesa traguardo':'giro '+(r.laps.length+1)):'PS'}`:'Pronto';
+  $('#gL').textContent=S.gl.toFixed(2);$('#gT').textContent=S.gt.toFixed(2);if(r){S.max.br=Math.max(S.max.br,-S.gl);S.max.la=Math.max(S.max.la,Math.abs(S.gt))}
+  $('#gBr').textContent=S.max.br.toFixed(2);$('#gLa').textContent=S.max.la.toFixed(2);$('#vDist').textContent=(S.dist/1000).toFixed(2)+' km';
+  $('#vLaps').innerHTML=lapsHtml(r?r.laps:[]);
+  ggTrail.push([S.gl,S.gt]);if(ggTrail.length>40)ggTrail.shift();ggDraw($('#ggCar'),ggTrail,S.gl,S.gt);pubNow();}
+
+/* ---------- assistenza ---------- */
+const B={mq:null,last:null,trail:[],tiles:{},view:null,ggT:[]};
+function boxConnect(){if(B.mq){B.mq.close();B.mq=null;$('#bConn').textContent='Collega';setChip('#bSt','Non collegato');return}
+  const code=$('#bCode').value.trim();if(code.length<4){toast('Inserisci il codice squadra');return}lsSet('code',code);
+  B.mq=new MQ(ls('broker','')||DEF_BROKER,(k,a,b)=>{if(k==='state')setChip('#bSt',a==='on'?'Collegato':'Riconnessione…',a==='on'?'ok':'warn');if(k==='msg')boxMsg(b)});B.mq.sub(topic(code));$('#bConn').textContent='Scollega'}
+function boxMsg(s){let m;try{m=JSON.parse(s)}catch(e){return}B.last={...m,rx:Date.now()};
+  if(m.la!=null){const p=B.trail[B.trail.length-1];if(!p||p[0]!==m.la||p[1]!==m.lo){B.trail.push([m.la,m.lo,m.v||0]);if(B.trail.length>6000)B.trail.shift()}}
+  B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
+function boxView(){const m=B.last;if(!m)return;
+  $('#bSpd').innerHTML=(m.v!=null?Math.round(m.v):'–')+'<small>km/h</small>';
+  const el=m.rec&&m.el!=null?m.el+(Date.now()-m.rx)/1000-(m.lc!=null?m.lc:0):null;$('#bTmr').textContent=el!=null?tfmt(el):'ferma';
+  $('#bgL').textContent=(m.gl??0).toFixed(2);$('#bgT').textContent=(m.gt??0).toFixed(2);$('#bDs').textContent=m.d!=null?m.d.toFixed(2):'–';
+  $('#bVm').textContent=B.trail.length?Math.round(Math.max(...B.trail.map(p=>p[2]))):'–';
+  setChip('#bName',`${m.name||'—'}${m.pass?' · P'+m.pass:''}${m.rec?' · REC':''}`,m.rec?'ok':'');
+  $('#bLaps').innerHTML=lapsHtml(m.laps);ggDraw($('#ggBox'),B.ggT,m.gl||0,m.gt||0);drawMap()}
+setInterval(()=>{if(S.mode!=='box'||!B.last)return;const a=(Date.now()-B.last.rx)/1000;setChip('#bAge',a<3?'dato fresco':'ultimo dato '+Math.round(a)+' s fa',a<3?'ok':a<15?'warn':'bad');
+  if(B.last.rec){const el=B.last.el+(Date.now()-B.last.rx)/1000-(B.last.lc!=null?B.last.lc:0);$('#bTmr').textContent=tfmt(el)}},250);
+// mappa: proiezione Web Mercator, tessere OpenStreetMap opzionali, traccia colorata per velocità
+const mx=(lon,z)=>(lon+180)/360*256*2**z,my=(lat,z)=>{const s=Math.sin(rad(lat));return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
+function spdCol(v,vmax){const k=Math.max(0,Math.min(1,v/(vmax||1)));return `hsl(${Math.round(k*120)},85%,50%)`}
+function drawMap(){const cv=$('#map'),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#0a0d0b';x.fillRect(0,0,W,H);const T=B.trail;if(!T.length){x.fillStyle='#9aa49c';x.font='14px system-ui';x.fillText('In attesa della posizione…',14,24);return}
+  let la0=Infinity,la1=-Infinity,lo0=Infinity,lo1=-Infinity;T.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])});
+  let z=18;while(z>3&&(mx(lo1,z)-mx(lo0,z)>W-60||my(la0,z)-my(la1,z)>H-60))z--;
+  const cxp=(mx(lo0,z)+mx(lo1,z))/2,cyp=(my(la0,z)+my(la1,z))/2,ox=cxp-W/2,oy=cyp-H/2,P=(la,lo)=>[mx(lo,z)-ox,my(la,z)-oy];
+  if($('#bTiles').checked){const t0x=Math.floor(ox/256),t0y=Math.floor(oy/256),t1x=Math.floor((ox+W)/256),t1y=Math.floor((oy+H)/256);
+    for(let tx=t0x;tx<=t1x;tx++)for(let ty=t0y;ty<=t1y;ty++){const k=`${z}/${tx}/${ty}`;let im=B.tiles[k];
+      if(!im){im=new Image();im.onload=()=>drawMap();im.src=`https://tile.openstreetmap.org/${k}.png`;B.tiles[k]=im}
+      if(im.complete&&im.naturalWidth){x.globalAlpha=.55;x.drawImage(im,tx*256-ox,ty*256-oy);x.globalAlpha=1}}
+    $('#attr').classList.remove('hide')}else $('#attr').classList.add('hide');
+  const vmax=Math.max(...T.map(p=>p[2]),1);x.lineWidth=4;x.lineCap='round';
+  for(let i=1;i<T.length;i++){const a=P(T[i-1][0],T[i-1][1]),b=P(T[i][0],T[i][1]);x.strokeStyle=spdCol(T[i][2],vmax);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}
+  const c=P(T[T.length-1][0],T[T.length-1][1]);x.fillStyle='#fff';x.beginPath();x.arc(c[0],c[1],8,0,7);x.fill();x.fillStyle='#e8141f';x.beginPath();x.arc(c[0],c[1],5,0,7);x.fill()}
+
+/* ---------- interfaccia ---------- */
+function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');if(m==='box')setTimeout(drawMap,50)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mode)setMode(b.dataset.mode);
+  else if(b.dataset.tm){if(S.rec){toast('Ferma prima la registrazione');return}S.tm=b.dataset.tm;lsSet('tm',S.tm);document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm))}
+  else if(b.dataset.dl)download(b.dataset.dl);
+  else if(b.dataset.del){if(b.dataset.armed){delSess(+b.dataset.del).then(listSess)}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}}
+  else if(b.id==='bStart')startSensors();else if(b.id==='bCal')calibrate();else if(b.id==='bFin')setFin();
+  else if(b.id==='bRec')S.rec?stopRec():startRec();
+  else if(b.id==='bDrive'){document.body.classList.toggle('drive');b.textContent=document.body.classList.contains('drive')?'Mostra impostazioni':'Solo cruscotto';if(document.body.classList.contains('drive')){const s=document.createElement('button');s.className='btn';s.id='bOut';s.textContent='Mostra impostazioni';s.style.cssText='position:fixed;right:10px;top:10px;z-index:5;min-height:40px;opacity:.7';document.body.appendChild(s)}}
+  else if(b.id==='bOut'){document.body.classList.remove('drive');b.remove();$('#bDrive').textContent='Solo cruscotto'}
+  else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];drawMap()}});
+$('#bTiles').addEventListener('change',drawMap);window.addEventListener('resize',()=>{drawMap()});
+const code=ls('code','')||('RAN-'+rid()+'-'+rid());$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
+document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
+setMode(S.mode);finInfo();listSess();setInterval(carLoop,100);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
+}
+</script>
+</body></html>
