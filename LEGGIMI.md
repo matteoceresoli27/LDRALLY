@@ -11,7 +11,9 @@ App di bordo per la Peugeot 208 Rally4: cruscotto dal vivo, registrazione delle 
 
 ## In vettura
 - Supporto rigido per il telefono: il telefono non deve muoversi rispetto alla scocca.
-- "Avvia sensori" (consenti la posizione), poi a vettura ferma "Calibra". Gli assi si allineano da soli nelle prime frenate e curve.
+- Scegli "Supporto telefono" (come è montato), "Avvia sensori" (consenti la posizione), poi a vettura ferma "Calibra": gli accelerometri sono subito pronti.
+- Se il bollino dice "Accelerometro bloccato": in Chrome tocca il lucchetto accanto all'indirizzo → Impostazioni sito → Sensori di movimento → Consenti.
+- Se il GPS segna centinaia di metri: Impostazioni Android → App → Chrome → Autorizzazioni → Posizione → attiva "Usa posizione precisa".
 - Cronometro "PS": REC alla partenza, STOP all'arrivo (o stop automatico se hai salvato il traguardo).
 - Cronometro "Giri": passa sulla linea, "Imposta traguardo qui", poi REC: ogni passaggio conta un giro.
 - A fine prova "Scarica CSV" e caricalo nell'Engineer Book, modulo Dati PS.
@@ -19,9 +21,16 @@ App di bordo per la Peugeot 208 Rally4: cruscotto dal vivo, registrazione delle 
 ## Prove con coordinate (partenza, giro e arrivo automatici)
 - "Prove speciali · coordinate" → "+ Aggiungi prova": nome, Inizio prova, Linea del giro (facoltativa), Fine prova, Giri previsti.
 - Coordinate in gradi decimali (44.123456, 10.987654), in gradi-minuti-secondi o link lungo di Google Maps; in ricognizione puoi premere "Qui" sul punto.
-- Con "Partenza e arrivo automatici" attivo: la vettura ferma entro 50 m dall'inizio prova si arma ("Al via"); la registrazione parte nell'istante dello scatto, ogni passaggio sulla linea del giro è un giro, al fine prova si ferma da sola.
+- Con "Partenza e arrivo automatici" attivo la registrazione parte da sola: da fermo (vettura ferma entro 50 m dall'inizio, parte allo scatto) oppure lanciata (passaggio in movimento entro 25 m dalla linea di partenza). Anche premendo REC vicino al via si collega alla prova.
+- Ogni passaggio entro 30 m dalla linea del giro è un giro; entro 35 m dal fine prova si ferma. Il passaggio si calcola fra due posizioni GPS consecutive, quindi funziona anche ad alta velocità.
+- Durante la prova il bollino mostra la distanza dalla linea del giro e dal fine prova. Nel CSV la riga "# events" racconta cosa è successo (partenza, giri, arrivo).
 - Con i giri previsti, il fine prova vale solo dopo quel numero di passaggi sulla linea del giro; se giro e fine sono lo stesso punto si ferma all'ultimo giro.
 - Usa gli stessi nomi delle PS dell'Engineer Book: il CSV si collega da solo alla PS giusta.
+
+## Riferimento e delta in tempo reale
+- Riquadro "Delta sul riferimento": scegli una sessione salvata come riferimento, oppure lascia attivo "Miglior passaggio della prova in automatico".
+- Durante la prova vedi il delta tempo (verde = più veloce), la velocità del riferimento nello stesso punto, il grafico della velocità sovrapposto al riferimento e, curva per curva, la velocità minima contro quella del riferimento.
+- Il confronto avviene per posizione GPS, quindi funziona anche se la distanza misurata non è identica.
 
 ## Diretta verso l'assistenza
 - In vettura: "Diretta verso l'assistenza" → codice squadra → "Attiva diretta".

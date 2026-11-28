@@ -57,6 +57,14 @@ input,select,textarea{font:600 16px var(--fb);color:var(--fg);background:var(--b
 .list .it{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
 .note{font-size:13px;color:var(--mut);border-left:3px solid var(--line);padding:2px 10px}
 .note.w{border-color:var(--amb);color:var(--amb)}
+/* delta e velocità live */
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dbox{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.dbox b{font:800 clamp(26px,7vw,44px)/1.05 var(--fn)}.dbox b.fast{color:var(--acc)}.dbox b.slow{color:#ff6b70}
+.spdc{position:relative;height:170px;background:var(--bg);border:1px solid var(--line);border-radius:4px}.spdc canvas{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mut);flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.cn{display:flex;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:600 15px var(--fn)}
+@media(max-width:560px){.dgrid{grid-template-columns:1fr 1fr}.dgrid .dbox:first-child{grid-column:1/-1}}
 details summary{cursor:pointer;color:var(--acc);font-weight:700;min-height:36px;display:flex;align-items:center}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:var(--ink);padding:10px 18px;font-weight:700;border-radius:4px;z-index:9}
@@ -77,6 +85,8 @@ body.drive .setup{display:none}
     </div>
     <div class="row">
       <button class="btn pri" type="button" id="bStart">Avvia sensori</button>
+      <div class="field" style="flex:1 1 260px"><label for="mount">Supporto telefono</label><select id="mount">
+        <option value="port">Verticale, schermo verso il pilota</option><option value="landL">Orizzontale, parte alta a sinistra</option><option value="landR">Orizzontale, parte alta a destra</option><option value="flat">Appoggiato piatto, parte alta verso il muso</option><option value="auto">Altro: allineamento automatico guidando</option></select></div>
       <button class="btn" type="button" id="bCal">Calibra (vettura ferma)</button>
       <button class="btn" type="button" id="bFin">Imposta traguardo qui</button>
       <button class="btn" type="button" id="bDrive">Solo cruscotto</button>
@@ -89,6 +99,15 @@ body.drive .setup{display:none}
     <div class="card" style="padding:8px"><div class="gg"><canvas id="ggCar"></canvas></div>
       <div class="gvals"><div><b id="gL">0.00</b><span>long. g</span></div><div><b id="gT">0.00</b><span>lat. g</span></div><div><b id="gBr">0.00</b><span>max frenata</span></div><div><b id="gLa">0.00</b><span>max laterale</span></div></div></div>
   </div>
+  <div class="card" id="refCard">
+    <div class="dgrid"><div class="dbox"><span class="lbl">Delta sul riferimento</span><b id="vDelta">–</b><span class="sub" id="vRefName">nessun riferimento</span></div>
+      <div class="dbox"><span class="lbl">Riferimento in questo punto</span><b id="vRefV">–</b><span class="sub" id="vRefDv"></span></div>
+      <div class="dbox"><span class="lbl">Ultima curva (velocità minima)</span><b id="vCorner">–</b><span class="sub" id="vCornerD"></span></div></div>
+    <div class="spdc"><canvas id="spdC"></canvas></div>
+    <div class="leg"><span><i style="background:var(--acc)"></i>ora</span><span><i style="background:var(--blue)"></i>riferimento</span></div>
+    <div class="row setup"><div class="field" style="flex:1 1 280px"><label for="refSel">Riferimento</label><select id="refSel"><option value="">Nessuno</option></select></div>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="refAuto" style="width:22px;min-height:22px"> Miglior passaggio della prova in automatico</label></div>
+    <div class="list" id="vCorners"></div></div>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Giri / tempi</b><span class="sub" id="vDist">0.00 km</span></div><div class="laps" id="vLaps"></div></div>
   <div class="card setup"><div class="row" style="justify-content:space-between;align-items:center"><b>Prove speciali · coordinate</b>
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="autoOn" style="width:22px;min-height:22px"> Partenza e arrivo automatici</label></div>
@@ -97,7 +116,7 @@ body.drive .setup{display:none}
     <details><summary>Incolla un elenco di prove</summary><textarea id="stBulk" rows="4" placeholder="PS1 Monte Alto; 44.123456, 10.987654; ; 44.150000, 10.960000; 0"></textarea>
       <div class="row" style="margin-top:6px"><button class="btn" type="button" id="stBulkGo">Aggiungi dall'elenco</button></div>
       <div class="note">Una prova per riga: nome ; inizio ; giro ; fine ; giri previsti. Coordinate in gradi decimali (44.123456, 10.987654), in gradi-minuti-secondi (44°07'24.6"N 10°59'15.5"E) o link lungo di Google Maps.</div></details>
-    <div class="note">Con i punti salvati la registrazione parte da sola quando la vettura scatta dal via, conta un giro a ogni passaggio sulla linea del giro e si ferma sul fine prova. Con i giri previsti, il fine prova vale solo dopo quel numero di passaggi sulla linea del giro; se giro e fine sono lo stesso punto, si ferma all'ultimo giro. Usa gli stessi nomi delle PS dell'Engineer Book: il file si collega da solo alla PS giusta.</div></div>
+    <div class="note">Con i punti salvati la registrazione parte da sola quando la vettura scatta dal via o ci passa lanciata (anche premendo REC vicino al via si collega alla prova), conta un giro a ogni passaggio sulla linea del giro e si ferma sul fine prova. Con i giri previsti, il fine prova vale solo dopo quel numero di passaggi sulla linea del giro; se giro e fine sono lo stesso punto, si ferma all'ultimo giro. Usa gli stessi nomi delle PS dell'Engineer Book: il file si collega da solo alla PS giusta.</div></div>
   <div class="card setup"><b>Sessioni registrate</b><div class="list" id="sess"></div>
     <div class="note">Il file CSV si carica nell'Engineer Book, modulo Dati PS. Le sessioni restano su questo telefono finché non le elimini.</div></div>
   <details class="card setup"><summary>Diretta verso l'assistenza</summary>
@@ -121,6 +140,7 @@ body.drive .setup{display:none}
       <div class="big" style="min-height:120px"><div class="spd" id="bSpd" style="font-size:clamp(56px,14vw,110px)">–<small>km/h</small></div><div class="tmr" id="bTmr" style="font-size:clamp(32px,8vw,54px)">–</div></div>
       <div class="card" style="padding:8px"><div class="gg" style="max-height:260px"><canvas id="ggBox"></canvas></div>
         <div class="gvals"><div><b id="bgL">–</b><span>long. g</span></div><div><b id="bgT">–</b><span>lat. g</span></div><div><b id="bVm">–</b><span>v max</span></div><div><b id="bDs">–</b><span>km</span></div></div></div>
+      <div class="card"><div class="dbox" style="border:0;padding:0"><span class="lbl">Delta sul riferimento</span><b id="bDelta">–</b><span class="sub" id="bRef">nessun riferimento</span></div></div>
       <div class="card"><b>Giri / tempi</b><div class="laps" id="bLaps"></div></div>
       <button class="btn" type="button" id="bClr">Pulisci traccia</button>
     </div>
@@ -173,33 +193,34 @@ const topic=code=>'r4live/'+code.trim().toLowerCase().replace(/[^a-z0-9-]/g,'')+
 /* ---------- stato ---------- */
 const S={mode:ls('mode','car'),tm:ls('tm','ps'),cal:ls('cal',null),theta:ls('theta',null),latSign:ls('latSign',1),fin:ls('fin',null),
   sens:false,gps:null,prev:null,acc:{u:0,v:0,n:0},F:{uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0},gl:0,gt:0,gv:0,gpsG:{gl:0,gt:0},trail:[],
-  rec:null,dist:0,max:{br:0,la:0},calib:null,live:null,lastPub:0,wake:null,stages:ls('stages',[]),auto:ls('auto',true),pre:[],armed:null,near:null};
+  rec:null,dist:0,max:{br:0,la:0},calib:null,live:null,lastPub:0,wake:null,stages:ls('stages',[]),auto:ls('auto',true),mount:ls('mount','port'),pre:[],armed:null,near:null};
 /* ---------- sensori ---------- */
 function basis(g){const m=Math.hypot(...g),n=g.map(x=>x/m),t=Math.abs(n[0])<.9?[1,0,0]:[0,1,0],d=t[0]*n[0]+t[1]*n[1]+t[2]*n[2];
   let e1=t.map((x,i)=>x-d*n[i]);const l=Math.hypot(...e1);e1=e1.map(x=>x/l);const e2=[n[1]*e1[2]-n[2]*e1[1],n[2]*e1[0]-n[0]*e1[2],n[0]*e1[1]-n[1]*e1[0]];return{g,n,e1,e2}}
-function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const r=[a.x,a.y,a.z];
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const r=[a.x,a.y,a.z];S.mcount=(S.mcount||0)+1;
   if(!S.imuSeen){S.imuSeen=true;setChip('#stImu','Sensori attivi','ok')}
   if(S.calib){S.calib.push(r);return}
-  if(!S.cal)return;const c=S.cal,d=[r[0]-c.g[0],r[1]-c.g[1],r[2]-c.g[2]];
+  if(!S.cal){const t=performance.now();if(t-(S.lastLog||0)>=50){S.lastLog=t;logRow()}return}const c=S.cal,d=[r[0]-c.g[0],r[1]-c.g[1],r[2]-c.g[2]];
   const u=d[0]*c.e1[0]+d[1]*c.e1[1]+d[2]*c.e1[2],v=d[0]*c.e2[0]+d[1]*c.e2[1]+d[2]*c.e2[2],w=d[0]*c.n[0]+d[1]*c.n[1]+d[2]*c.n[2];
   S.acc.u+=u;S.acc.v+=v;S.acc.n++;
   if(S.theta!=null){const co=Math.cos(S.theta),si=Math.sin(S.theta),gl=(u*co+v*si)/G,gt=S.latSign*(-u*si+v*co)/G,k=.25;S.gl+=k*(gl-S.gl);S.gt+=k*(gt-S.gt);S.gv+=k*(w/G-S.gv)}
   const t=performance.now();if(t-(S.lastLog||0)>=50){S.lastLog=t;logRow()}}
 function onGps(p){const c=p.coords,t=p.timestamp/1000;let v=c.speed;const pr=S.prev;
-  setChip('#stGps',`GPS ±${Math.round(c.accuracy)} m`,c.accuracy<=10?'ok':c.accuracy<=25?'warn':'bad');
+  setChip('#stGps',c.accuracy>50?`Posizione approssimativa ±${Math.round(c.accuracy)} m: attiva la posizione precisa`:`GPS ±${Math.round(c.accuracy)} m`,c.accuracy<=10?'ok':c.accuracy<=25?'warn':'bad');
+  if(c.accuracy>50){S.gps=null;S.prev=null;return}
   let h=c.heading;if(pr){const dd=hav(pr.lat,pr.lon,c.latitude,c.longitude),dt=t-pr.t;if(v==null&&dt>0)v=dd/dt;if((h==null||isNaN(h))&&dd>3)h=bearing(pr.lat,pr.lon,c.latitude,c.longitude);
     if(h==null||isNaN(h))h=pr.h;
     if(dt>0.15&&dt<4){const al=(v-pr.v)/dt,yaw=rad(angd(pr.h??h,h??pr.h))/dt,ay=v*yaw;S.gpsG={gl:al/G,gt:ay/G};
-      if(S.cal&&S.acc.n>2){const mu=S.acc.u/S.acc.n,mv=S.acc.v/S.acc.n,F=S.F;
+      if(S.cal&&S.acc.n>2&&S.mount==='auto'){const mu=S.acc.u/S.acc.n,mv=S.acc.v/S.acc.n,F=S.F;
         if(Math.abs(al)>0.8&&v>3){F.uu+=mu*mu;F.uv+=mu*mv;F.vv+=mv*mv;F.ul+=mu*al;F.vl+=mv*al;F.n++;
           if(F.n>=8){const det=F.uu*F.vv-F.uv*F.uv;if(Math.abs(det)>1e-6){const A=(F.vv*F.ul-F.uv*F.vl)/det,B=(F.uu*F.vl-F.uv*F.ul)/det;S.theta=Math.atan2(B,A);lsSet('theta',S.theta);if(!S.alOk){S.alOk=true;setChip('#stAl','Assi allineati','ok')}}}}
         if(S.theta!=null&&Math.abs(ay)>1.5&&v>5){const lat=-mu*Math.sin(S.theta)+mv*Math.cos(S.theta);F.sg+=lat*ay;S.latSign=F.sg>=0?1:-1;lsSet('latSign',S.latSign)}}
-      if(S.rec)S.dist+=dd;}
+      }
     S.acc={u:0,v:0,n:0}}
-  S.gps={lat:c.latitude,lon:c.longitude,v:v||0,h:h??0,acc:c.accuracy,t};S.prev={...S.gps};
+  S.gps={lat:c.latitude,lon:c.longitude,v:v||0,h:h??0,acc:c.accuracy,t};S.prev={...S.gps};const oldFix=S.lastFix;S.lastFix={lat:c.latitude,lon:c.longitude,pt:performance.now()};
   if(S.theta==null||!S.sens){S.gl=S.gpsG.gl;S.gt=S.gpsG.gt}
   if(!S.imuSeen)logRow();
-  lapCheck();}
+  lapCheck(oldFix);liveRef();}
 function setChip(id,t,c){const e=$(id);e.textContent=t;e.className='chip '+(c||'')}
 async function startSensors(){
   if(S.sens)return;S.sens=true;$('#bStart').textContent='Sensori attivi';$('#bStart').disabled=true;
@@ -207,30 +228,38 @@ async function startSensors(){
   window.addEventListener('devicemotion',onMotion);
   if(navigator.geolocation)S.watch=navigator.geolocation.watchPosition(onGps,e=>setChip('#stGps','GPS: '+(e.code===1?'permesso negato':'non disponibile'),'bad'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
   else setChip('#stGps','GPS non disponibile','bad');
-  wake();setTimeout(()=>{if(!S.imuSeen)setChip('#stImu','Accelerometro non disponibile: uso il GPS','warn')},3000);
-  if(S.cal&&S.theta!=null){S.alOk=true;setChip('#stAl','Assi allineati (salvati)','ok')}else if(!S.cal)toast('Con la vettura ferma premi "Calibra"')}
+  wake();clearInterval(S.hzT);S.hzT=setInterval(()=>{const n=S.mcount||0;S.mcount=0;if(n)setChip('#stImu',`Accelerometro ${n} Hz`,n>=20?'ok':'warn');else setChip('#stImu','Accelerometro bloccato: Chrome → lucchetto → Impostazioni sito → Sensori di movimento → Consenti','bad')},1000);
+  if(S.cal){applyMount();if(S.theta!=null){S.alOk=true;setChip('#stAl',S.mount==='auto'?'Assi allineati (salvati)':'Assi dal supporto','ok')}}else toast('Scegli il supporto e, a vettura ferma, premi "Calibra"')}
+// assi dal tipo di supporto: avanti e destra nel sistema del telefono (x destra schermo, y alto schermo, z uscente dallo schermo)
+const MOUNTS={port:{f:[0,0,-1],r:[1,0,0]},landL:{f:[0,0,-1],r:[0,-1,0]},landR:{f:[0,0,-1],r:[0,1,0]},flat:{f:[0,1,0],r:[1,0,0]}};
+function applyMount(){const M=MOUNTS[S.mount],c=S.cal;if(!M||!c)return;const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const uf=dot(M.f,c.e1),vf=dot(M.f,c.e2);if(Math.hypot(uf,vf)<0.3){setChip('#stAl','Supporto non coerente con la calibrazione: controlla la scelta','bad');return}
+  S.theta=Math.atan2(vf,uf);const p=[0,1,2].map(i=>-Math.sin(S.theta)*c.e1[i]+Math.cos(S.theta)*c.e2[i]);S.latSign=dot(M.r,p)>=0?1:-1;
+  lsSet('theta',S.theta);lsSet('latSign',S.latSign);S.alOk=true;setChip('#stAl','Assi dal supporto','ok')}
 async function wake(){try{if('wakeLock' in navigator)S.wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.sens)wake()});
 function calibrate(){if(!S.sens){toast('Avvia prima i sensori');return}S.calib=[];setChip('#stAl','Calibro… non muovere la vettura','warn');
   setTimeout(()=>{const a=S.calib;S.calib=null;if(!a||a.length<10){setChip('#stAl','Calibrazione non riuscita','bad');return}
     const g=[0,1,2].map(i=>a.reduce((s,r)=>s+r[i],0)/a.length);S.cal=basis(g);lsSet('cal',S.cal);S.theta=null;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};lsSet('theta',null);S.alOk=false;
-    setChip('#stAl','Calibrato: si allinea nei primi minuti di guida','warn');toast('Calibrato. Gli assi si allineano da soli con le prime frenate')},1500)}
+    if(S.mount==='auto'){setChip('#stAl','Calibrato: si allinea nei primi minuti di guida','warn');toast('Calibrato. Gli assi si allineano da soli con le prime frenate')}else{applyMount();toast('Calibrato: accelerometri pronti')}},1500)}
 
 /* ---------- registrazione e cronometro ---------- */
 // ogni campione va in un buffer di 15 s: così la registrazione automatica parte dal vero istante dello scatto
 function logRow(){const g=S.gps,x={pt:performance.now(),lat:g?g.lat:null,lon:g?g.lon:null,v:g?g.v*3.6:null,h:g?(g.h||0):null,gl:S.gl,gt:S.gt,gv:S.gv};
+  if(S.rec&&S.lastDT&&g){const dt=(x.pt-S.lastDT)/1000;if(dt>0&&dt<3)S.dist+=g.v*dt}S.lastDT=x.pt;
   S.pre.push(x);while(S.pre.length&&x.pt-S.pre[0].pt>15000)S.pre.shift();if(S.rec)recRow(x)}
 function recRow(x){const r=S.rec;r.rows.push([+((x.pt-r.t0)/1000).toFixed(3),x.lat!=null?+x.lat.toFixed(7):'',x.lon!=null?+x.lon.toFixed(7):'',x.v!=null?+x.v.toFixed(2):'',x.h!=null?+x.h.toFixed(1):'',+S.dist.toFixed(1),+x.gl.toFixed(3),+x.gt.toFixed(3),+x.gv.toFixed(3),
   r.mode==='laps'?(r.lastCross==null?0:r.laps.length+1):r.splits.length+1])}
-function startRec(o={}){if(!S.sens){toast('Avvia prima i sensori');return}const st=o.stage;
-  S.rec={id:Date.now(),name:st?st.name:($('#sName').value.trim()||'Sessione'),pass:st?String(passFor(st.name)):$('#sPass').value,mode:st?'ps':S.tm,stage:st?st.id:null,t0:o.t0||performance.now(),lastLog:0,rows:[],laps:[],splits:[],lastCross:null,date:new Date().toISOString()};
-  S.dist=0;S.max={br:0,la:0};S.armed=null;if(o.t0)S.pre.filter(x=>x.pt>=o.t0).forEach(recRow);
+function startRec(o={}){if(!S.sens){toast('Avvia prima i sensori');return}let st=o.stage;
+  if(!st&&S.tm==='ps'&&S.gps&&S.stages.length){let b=null;S.stages.forEach(x=>{if(!x.s)return;const d=hav(S.gps.lat,S.gps.lon,x.s.lat,x.s.lon);if(d<150&&(!b||d<b.d))b={x,d}});if(b){st=b.x;toast('Collegata a '+st.name)}}
+  S.rec={id:Date.now(),name:st?st.name:($('#sName').value.trim()||'Sessione'),pass:st?String(passFor(st.name)):$('#sPass').value,mode:st?'ps':S.tm,stage:st?st.id:null,t0:o.t0||performance.now(),lastLog:0,rows:[],laps:[],splits:[],lastCross:null,ev:[o.how||(st?'REC manuale vicino al via':'REC manuale')],date:new Date().toISOString()};
+  S.dist=0;S.max={br:0,la:0};S.armed=null;S.trace=[];S.corners=[];S.cn={max:0,min:Infinity};S.delta=null;S.refIdx=0;if(st&&$('#refAuto').checked)autoRef(st.name);if(o.t0)S.pre.filter(x=>x.pt>=o.t0).forEach(recRow);
   $('#bRec').textContent='■ STOP';$('#bRec').classList.add('on');}
 function stopRec(tEnd){const r=S.rec;if(!r)return;S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
-  r.dur=tEnd!=null?tEnd:(performance.now()-r.t0)/1000;if(tEnd!=null)r.rows=r.rows.filter(x=>x[0]<=tEnd+0.05);
+  r.dur=tEnd!=null?tEnd:(performance.now()-r.t0)/1000;r.ev.push((tEnd!=null?'arrivo automatico ':'STOP manuale ')+r.dur.toFixed(2));if(r.stage){S.away=S.away||{};S.away[r.stage]=false}if(tEnd!=null)r.rows=r.rows.filter(x=>x[0]<=tEnd+0.05);
   if(r.stage&&r.splits.length){const last=r.splits[r.splits.length-1];if(r.dur-last>5)r.laps.push(r.dur-last)}if(r.stage)r.time=r.dur;r.dist=S.dist;r.vmax=Math.max(0,...r.rows.map(x=>+x[3]||0));delete r.lastLog;
   saveSess(r).then(listSess);toast('Sessione salvata: '+r.name);pubNow(true)}
-function lapCheck(){autoCheck();const r=S.rec,g=S.gps,f=S.fin;if(!r||!g||!f||r.stage)return;const d=hav(g.lat,g.lon,f.lat,f.lon),now=(performance.now()-r.t0)/1000;
+function lapCheck(old){autoCheck(old);const r=S.rec,g=S.gps,f=S.fin;if(!r||!g||!f||r.stage)return;const d=hav(g.lat,g.lon,f.lat,f.lon),now=(performance.now()-r.t0)/1000;
   const ok=d<30&&Math.abs(angd(g.h,f.h))<75;
   if(ok){if(!r.zone||d<r.zone.d)r.zone={d,t:now};return}
   if(r.zone){const tc=r.zone.t;r.zone=null;
@@ -257,26 +286,69 @@ function stagesUI(){const pt=(st,k,l)=>`<div class="field"><label>${l}</label><d
     <button class="btn" type="button" data-stdel="${st.id}" style="color:#ff8a8f">Elimina</button></div>`).join(''):'<div class="sub">Nessuna prova: aggiungile con le coordinate del road book o con "Qui" durante le ricognizioni.</div>';
   $('#autoOn').checked=!!S.auto}
 function launchTime(still){const a=S.pre.filter(x=>x.pt>(still||0));const f=a.find(x=>(x.v||0)>3||x.gl>0.15);return f?Math.max(still||0,f.pt-100):(still||performance.now()-1000)}
-function autoCheck(){const g=S.gps;if(!g||!S.sens)return;const now=performance.now(),v=g.v*3.6;
+// passaggio su una linea: punto più vicino del tratto fra due posizioni GPS consecutive, perpendicolare al punto salvato
+function gateHit(A,B,G,Rm){if(!A||!B||!G)return null;const k=111320,c=Math.cos(G.lat*Math.PI/180),ax=(A.lon-G.lon)*k*c,ay=(A.lat-G.lat)*k,bx=(B.lon-G.lon)*k*c,by=(B.lat-G.lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
+  if(L<0.25)return null;const t=-(ax*dx+ay*dy)/L;if(t<0||t>1)return null;const d=Math.hypot(ax+t*dx,ay+t*dy);return d<=Rm?{s:t,d}:null}
+function autoCheck(old){const g=S.gps,cur=S.lastFix;if(!g||!S.sens)return;const now=performance.now(),v=g.v*3.6;S.away=S.away||{};
+  S.stages.forEach(st=>{if(st.s&&S.away[st.id]===false&&hav(g.lat,g.lon,st.s.lat,st.s.lon)>300)delete S.away[st.id]});
+  const ok=st=>S.away[st.id]!==false,ptAt=h=>old.pt+h.s*(cur.pt-old.pt);
   if(!S.rec){if(!S.auto||S.tm!=='ps'||!S.stages.length){S.armed=null;S.near=null;return}
     let best=null;S.stages.forEach(st=>{if(!st.s)return;const d=hav(g.lat,g.lon,st.s.lat,st.s.lon);if(!best||d<best.d)best={st,d}});S.near=best;
-    if(best&&best.d<=50){if(!S.armed||S.armed.id!==best.st.id){S.armed={id:best.st.id,still:null,min:1e9};toast('Al via: '+best.st.name)}
-      const A=S.armed;A.min=Math.min(A.min,best.d);if(v<3)A.still=now;
-      if(v>8&&A.still&&now-A.still<20000){const t0=launchTime(A.still);startRec({stage:best.st,t0});toast('Partita: '+best.st.name)}}
+    // partenza da fermo: vettura ferma entro 50 m dal via, parte allo scatto
+    if(best&&best.d<=50&&ok(best.st)){if(!S.armed||S.armed.id!==best.st.id){S.armed={id:best.st.id,still:null};toast('Al via: '+best.st.name)}
+      const A=S.armed;if(v<3)A.still=now;
+      if(v>8&&A.still&&now-A.still<20000){const t0=launchTime(A.still);startRec({stage:best.st,t0,how:'partenza da fermo'});toast('Partita: '+best.st.name);return}}
     else if(S.armed&&(!best||best.d>120))S.armed=null;
+    // partenza lanciata: passaggio in movimento sulla linea di partenza
+    for(const st of S.stages){if(!st.s||!ok(st))continue;const h=gateHit(old,cur,st.s,25);
+      if(h&&v>10&&!(S.armed&&S.armed.id===st.id&&S.armed.still&&now-S.armed.still<20000)){startRec({stage:st,t0:ptAt(h),how:`partenza lanciata (${Math.round(h.d)} m dalla linea)`});toast('Partita lanciata: '+st.name);return}}
     return}
-  const r=S.rec;if(!r.stage)return;const st=S.stages.find(x=>x.id===r.stage);if(!st)return;const el=(now-r.t0)/1000,n=+st.n||0,same=sameP(st.l,st.f);
-  if(st.l){const d=hav(g.lat,g.lon,st.l.lat,st.l.lon),last=r.splits.length?r.splits[r.splits.length-1]:0;
-    if(d<30&&el>5&&S.dist-(r.sd||0)>100){if(!r.lz||d<r.lz.d)r.lz={d,t:el,dist:S.dist}}
-    else if(r.lz&&d>=30){const tc=r.lz.t;r.sd=r.lz.dist;r.lz=null;r.splits.push(tc);r.laps.push(tc-last);toast(`Giro ${r.splits.length}: ${tfmt(tc-last)}`);
-      if(same&&n&&r.splits.length>=n){stopRec(tc);toast('Fine prova: '+tfmt(tc));return}}}
-  if(st.f&&!same&&(!n||r.splits.length>=n)){const d=hav(g.lat,g.lon,st.f.lat,st.f.lon);
-    if(d<35&&el>20&&S.dist>150){if(!r.fz||d<r.fz.d)r.fz={d,t:el}}
-    else if(r.fz&&d>=35){const tc=r.fz.t;stopRec(tc);toast('Fine prova: '+tfmt(tc))}}}
-function psChip(){const r=S.rec;if(r&&r.stage){setChip('#stPs','In prova: '+r.name,'ok');return}
+  const r=S.rec;if(!r.stage)return;const st=S.stages.find(x=>x.id===r.stage);if(!st)return;const n=+st.n||0,same=sameP(st.l,st.f),tAt=h=>(ptAt(h)-r.t0)/1000;
+  if(st.l){const h=gateHit(old,cur,st.l,30);if(h){const tc=tAt(h),last=r.splits.length?r.splits[r.splits.length-1]:0;
+    if(tc>5&&S.dist-(r.sd||0)>100){r.sd=S.dist;r.splits.push(tc);r.laps.push(tc-last);r.ev.push(`giro ${r.splits.length} ${tc.toFixed(2)} (${Math.round(h.d)} m)`);toast(`Giro ${r.splits.length}: ${tfmt(tc-last)}`);
+      if(same&&n&&r.splits.length>=n){stopRec(tc);toast('Fine prova: '+tfmt(tc));return}}}}
+  if(st.f&&!same&&(!n||r.splits.length>=n)){const h=gateHit(old,cur,st.f,35);if(h){const tc=tAt(h);if(tc>20&&S.dist>150){r.ev.push(`fine a ${Math.round(h.d)} m`);stopRec(tc);toast('Fine prova: '+tfmt(tc))}}}}
+function psChip(){const r=S.rec;if(r&&r.stage){const st=S.stages.find(x=>x.id===r.stage),g=S.gps,dd=p=>p&&g?Math.round(hav(g.lat,g.lon,p.lat,p.lon))+' m':'–';
+    setChip('#stPs',`In prova: ${r.name}${st&&st.l?' · giro '+dd(st.l):''}${st&&st.f?' · fine '+dd(st.f):''}`,'ok');return}
   if(S.armed){const st=S.stages.find(x=>x.id===S.armed.id);setChip('#stPs','Al via: '+(st?st.name:''),'warn');return}
   if(S.near&&S.auto&&S.tm==='ps'){setChip('#stPs',`Prossima: ${S.near.st.name} a ${(S.near.d/1000).toFixed(1)} km`);return}
   setChip('#stPs',S.stages.length?(S.auto?'Nessuna prova vicina':'Automatico spento'):'Nessuna prova')}
+/* ---------- riferimento: delta tempo e velocità per posizione ---------- */
+const sessT=s=>s.time||s.dur||0;
+function refOptions(){const sel=$('#refSel');if(!sel)return;const cur=S.ref?String(S.ref.id):'';
+  sel.innerHTML='<option value="">Nessuno</option>'+(S.sessAll||[]).filter(x=>x.rows&&x.rows.some(r=>r[1])).map(x=>`<option value="${x.id}" ${String(x.id)===cur?'selected':''}>${esc(x.name)} · P${esc(x.pass)} · ${tfmt(sessT(x))} · ${new Date(x.date).toLocaleDateString('it-IT')}</option>`).join('')}
+function buildRef(s){const P=[];let last=null,d=0;s.rows.forEach(r=>{const t=+r[0],la=+r[1],lo=+r[2],v=+r[3];if(!la||!lo)return;if(last&&last.lat===la&&last.lon===lo)return;if(last)d+=hav(last.lat,last.lon,la,lo);last={t,lat:la,lon:lo,v,d};P.push(last)});return P}
+function setRef(s){if(!s){S.ref=null;refUI();return}const pts=buildRef(s);if(pts.length<5){toast('Il riferimento non ha posizioni GPS');S.ref=null;refUI();return}
+  S.ref={id:s.id,name:s.name,pass:s.pass,T:sessT(s),pts,D:pts[pts.length-1].d};S.refIdx=0;refOptions();refUI()}
+function autoRef(name){const c=(S.sessAll||[]).filter(x=>x.name===name&&x.stage!==undefined&&x.rows&&x.rows.some(r=>r[1])&&sessT(x)>20).sort((a,b)=>sessT(a)-sessT(b))[0]||(S.sessAll||[]).filter(x=>x.name===name&&x.rows&&x.rows.some(r=>r[1])).sort((a,b)=>sessT(a)-sessT(b))[0];if(c){setRef(c);toast('Riferimento: '+c.name+' P'+c.pass+' '+tfmt(sessT(c)))}}
+// posizione attuale proiettata sulla traccia del riferimento, cercando vicino all'ultimo punto trovato
+function refMatch(g){const P=S.ref.pts,k=111320,c=Math.cos(g.lat*Math.PI/180);let best=null;const i0=Math.max(0,(S.refIdx||0)-15),i1=Math.min(P.length-2,(S.refIdx||0)+(S.refIdx?40:P.length));
+  for(let i=i0;i<=i1;i++){const A=P[i],B=P[i+1],ax=(A.lon-g.lon)*k*c,ay=(A.lat-g.lat)*k,bx=(B.lon-g.lon)*k*c,by=(B.lat-g.lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L>0?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const dd=Math.hypot(ax+t*dx,ay+t*dy);if(!best||dd<best.dd)best={i,t,dd}}
+  if(!best||best.dd>50)return null;S.refIdx=best.i;const A=P[best.i],B=P[best.i+1];return{t:A.t+(B.t-A.t)*best.t,d:A.d+(B.d-A.d)*best.t,v:A.v+(B.v-A.v)*best.t,off:best.dd}}
+function liveRef(){const r=S.rec,g=S.gps;if(!r||!g)return;const el=(performance.now()-r.t0)/1000,v=g.v*3.6;let x=S.dist;
+  if(S.ref){const m=refMatch(g);if(m){S.delta=el-m.t;S.refV=m.v;x=m.d}else{S.delta=null;S.refV=null}}
+  S.trace.push([x,v]);if(S.trace.length>5000)S.trace.shift();
+  // curva: calo di almeno 8 km/h, poi ripresa di 4 km/h dal minimo
+  const cn=S.cn;if(cn.min===Infinity&&v>cn.max)cn.max=v;
+  if(cn.max-v>=8&&v<cn.min){cn.min=v;cn.d=x}
+  if(cn.min<Infinity&&v>cn.min+4){let rv=null;if(S.ref){const near=S.ref.pts.filter(p=>Math.abs(p.d-cn.d)<60);if(near.length)rv=Math.min(...near.map(p=>p.v))}
+    S.corners.unshift({d:cn.d,v:cn.min,rv});S.corners=S.corners.slice(0,6);cn.max=v;cn.min=Infinity;cornersUI()}}
+function cornersUI(){const c=S.corners||[];const L=c[0];
+  $('#vCorner').textContent=L?Math.round(L.v)+' km/h':'–';$('#vCorner').className=L&&L.rv!=null?(L.v>=L.rv?'fast':'slow'):'';
+  $('#vCornerD').textContent=L?(L.rv!=null?`rif. ${Math.round(L.rv)} km/h (${L.v-L.rv>=0?'+':''}${Math.round(L.v-L.rv)})`:`km ${(L.d/1000).toFixed(2)}`):'';
+  $('#vCorners').innerHTML=c.map(x=>`<div class="cn"><span>km ${(x.d/1000).toFixed(2)}</span><span>${Math.round(x.v)} km/h</span><span style="color:${x.rv==null?'var(--mut)':x.v>=x.rv?'var(--acc)':'#ff6b70'}">${x.rv==null?'—':`${x.v-x.rv>=0?'+':''}${Math.round(x.v-x.rv)} vs rif.`}</span></div>`).join('')}
+function refUI(){$('#vRefName').textContent=S.ref?`${S.ref.name} · P${S.ref.pass} · ${tfmt(S.ref.T)}`:'nessun riferimento'}
+function liveUI(){const d=S.delta,b=$('#vDelta');if(S.rec&&d!=null){b.textContent=(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(2);b.className=d<0?'fast':d>0?'slow':''}else{b.textContent='–';b.className=''}
+  const g=S.gps,v=g?g.v*3.6:null;$('#vRefV').textContent=S.rec&&S.refV!=null?Math.round(S.refV)+' km/h':'–';$('#vRefDv').textContent=S.rec&&S.refV!=null&&v!=null?`ora ${Math.round(v)} (${v-S.refV>=0?'+':''}${Math.round(v-S.refV)})`:'';
+  drawSpd()}
+function drawSpd(){const cv=$('#spdC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const T=S.trace||[],R0=S.ref;
+  const D=Math.max(R0?R0.D:0,T.length?T[T.length-1][0]:0,300),vm=Math.max(60,...(R0?R0.pts.map(p=>p.v):[0]),...T.map(p=>p[1]))*1.08;
+  const X=d=>32+d/D*(W-40),Y=v=>8+(1-v/vm)*(H-26);x.strokeStyle='#283029';x.fillStyle='#9aa49c';x.font='11px monospace';x.lineWidth=1;
+  for(let v=0;v<=vm;v+=vm>150?50:20){x.beginPath();x.moveTo(32,Y(v));x.lineTo(W-8,Y(v));x.stroke();x.fillText(v,4,Y(v)+4)}
+  x.fillText((D/1000).toFixed(1)+' km',W-50,H-4);
+  if(R0){x.strokeStyle='#7fb4ff';x.lineWidth=1.5;x.beginPath();R0.pts.forEach((p,i)=>i?x.lineTo(X(p.d),Y(p.v)):x.moveTo(X(p.d),Y(p.v)));x.stroke()}
+  if(T.length){x.strokeStyle='#27e03d';x.lineWidth=2.2;x.beginPath();T.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();const L=T[T.length-1];x.fillStyle='#fff';x.beginPath();x.arc(X(L[0]),Y(L[1]),4,0,7);x.fill()}}
 function setFin(){if(!S.gps){toast('Aspetta il segnale GPS');return}S.fin={lat:S.gps.lat,lon:S.gps.lon,h:S.gps.h||0};lsSet('fin',S.fin);finInfo();toast('Traguardo salvato')}
 function finInfo(){$('#finInfo').textContent=S.fin?`Traguardo: ${S.fin.lat.toFixed(5)}, ${S.fin.lon.toFixed(5)} · direzione ${Math.round(S.fin.h)}°. In modalità PS la registrazione si ferma da sola al passaggio; in modalità Giri conta ogni giro.`:'Nessun traguardo: in modalità PS fermi tu la registrazione con STOP. Per i giri passa sulla linea e premi "Imposta traguardo qui".'}
 
@@ -286,9 +358,9 @@ function db(){return new Promise((ok,ko)=>{if(DB)return ok(DB);const q=indexedDB
 async function saveSess(r){const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
 async function allSess(){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
 async function delSess(id){const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
-function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
+function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
   return h.concat(r.rows.map(x=>x.join(','))).join('\n')}
-async function listSess(){const L=(await allSess()).sort((a,b)=>b.id-a.id);S.sessAll=L;
+async function listSess(){const L=(await allSess()).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
   $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${(r.dist/1000).toFixed(2)} km · ${r.laps.length?r.laps.length+' tempi':'—'}</span></div>
     <div class="row"><button class="btn" type="button" data-dl="${r.id}">Scarica CSV</button><button class="btn" type="button" data-del="${r.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna sessione.</div>'}
 async function download(id){const r=(await allSess()).find(x=>x.id===+id);if(!r)return;const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
@@ -301,7 +373,7 @@ function liveToggle(){if(S.live){S.live.close();S.live=null;$('#bLive').textCont
   $('#bLive').textContent='Ferma diretta'}
 function pubNow(force){if(!S.live)return;const now=Date.now(),ms=+$('#lMs').value||500;if(!force&&now-S.lastPub<ms)return;S.lastPub=now;const g=S.gps,r=S.rec;
   S.live.pub(S.topic,JSON.stringify({t:now,la:g?+g.lat.toFixed(6):null,lo:g?+g.lon.toFixed(6):null,v:g?+(g.v*3.6).toFixed(1):null,h:g?Math.round(g.h||0):null,gl:+S.gl.toFixed(2),gt:+S.gt.toFixed(2),
-    ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2)}))}
+    ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2),dt:r&&S.delta!=null?+S.delta.toFixed(2):null,rf:S.ref?`${S.ref.name} P${S.ref.pass}`:null,rv:r&&S.refV!=null?Math.round(S.refV):null}))}
 
 /* ---------- grafica ---------- */
 function ggDraw(cv,trail,gl,gt){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
@@ -320,7 +392,7 @@ function carLoop(){const g=S.gps,r=S.rec;
   $('#gL').textContent=S.gl.toFixed(2);$('#gT').textContent=S.gt.toFixed(2);if(r){S.max.br=Math.max(S.max.br,-S.gl);S.max.la=Math.max(S.max.la,Math.abs(S.gt))}
   $('#gBr').textContent=S.max.br.toFixed(2);$('#gLa').textContent=S.max.la.toFixed(2);$('#vDist').textContent=(S.dist/1000).toFixed(2)+' km';
   $('#vLaps').innerHTML=lapsHtml(r?r.laps:[]);
-  ggTrail.push([S.gl,S.gt]);if(ggTrail.length>40)ggTrail.shift();ggDraw($('#ggCar'),ggTrail,S.gl,S.gt);pubNow();}
+  ggTrail.push([S.gl,S.gt]);if(ggTrail.length>40)ggTrail.shift();ggDraw($('#ggCar'),ggTrail,S.gl,S.gt);liveUI();pubNow();}
 
 /* ---------- assistenza ---------- */
 const B={mq:null,last:null,trail:[],tiles:{},view:null,ggT:[]};
@@ -330,7 +402,7 @@ function boxConnect(){if(B.mq){B.mq.close();B.mq=null;$('#bConn').textContent='C
 function boxMsg(s){let m;try{m=JSON.parse(s)}catch(e){return}B.last={...m,rx:Date.now()};
   if(m.la!=null){const p=B.trail[B.trail.length-1];if(!p||p[0]!==m.la||p[1]!==m.lo){B.trail.push([m.la,m.lo,m.v||0]);if(B.trail.length>6000)B.trail.shift()}}
   B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
-function boxView(){const m=B.last;if(!m)return;
+function boxView(){const m=B.last;if(!m)return;{const e=$('#bDelta');if(m.dt!=null){e.textContent=(m.dt>0?'+':m.dt<0?'−':'±')+Math.abs(m.dt).toFixed(2);e.className=m.dt<0?'fast':'slow'}else{e.textContent='–';e.className=''}$('#bRef').textContent=m.rf?`${m.rf}${m.rv!=null?' · rif. '+m.rv+' km/h qui':''}`:'nessun riferimento'}
   $('#bSpd').innerHTML=(m.v!=null?Math.round(m.v):'–')+'<small>km/h</small>';
   const el=m.rec&&m.el!=null?m.el+(Date.now()-m.rx)/1000-(m.lc!=null?m.lc:0):null;$('#bTmr').textContent=el!=null?tfmt(el):'ferma';
   $('#bgL').textContent=(m.gl??0).toFixed(2);$('#bgT').textContent=(m.gt??0).toFixed(2);$('#bDs').textContent=m.d!=null?m.d.toFixed(2):'–';
@@ -374,13 +446,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='bOut'){document.body.classList.remove('drive');b.remove();$('#bDrive').textContent='Solo cruscotto'}
   else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];drawMap()}});
 $('#bTiles').addEventListener('change',drawMap);
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='autoOn'){S.auto=t.checked;lsSet('auto',S.auto);if(!S.auto)S.armed=null;return}
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);setRef(s||null);return}
+  if(t.id==='refAuto'){lsSet('refAuto',t.checked);return}
+  if(t.id==='mount'){S.mount=t.value;lsSet('mount',S.mount);if(S.mount==='auto'){S.theta=null;S.alOk=false;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};setChip('#stAl','Si allinea guidando','warn')}else if(S.cal)applyMount();else setChip('#stAl','Premi Calibra a vettura ferma','warn');return}
+  if(t.id==='autoOn'){S.auto=t.checked;lsSet('auto',S.auto);if(!S.auto)S.armed=null;return}
   if(t.dataset.sf){const st=S.stages.find(x=>x.id===t.dataset.sg);if(!st)return;const k=t.dataset.sf;
     if(k==='name'||k==='n'){st[k]=t.value.trim();saveStages();return}
     if(!t.value.trim()){st[k]=null;saveStages();return}const p=parseCoord(t.value);if(!p){t.classList.add('bad');toast('Coordinate non riconosciute');return}st[k]=p;saveStages()}});window.addEventListener('resize',()=>{drawMap()});
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
-setMode(S.mode);finInfo();listSess();stagesUI();setInterval(carLoop,100);
+setMode(S.mode);finInfo();listSess();stagesUI();$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
