@@ -76,7 +76,7 @@ body.drive .setup{display:none}
 
 <!-- ===================== VETTURA ===================== -->
 <section id="car" class="wrap" style="padding:0">
-  <div class="chips"><span class="chip" id="stGps">GPS spento</span><span class="chip" id="stImu">Sensori spenti</span><span class="chip" id="stAl">Assi non allineati</span><span class="chip" id="stLive">Live spento</span><span class="chip" id="stPs">Nessuna prova</span></div>
+  <div class="chips"><span class="chip" id="stGps">GPS spento</span><span class="chip" id="stImu">Sensori spenti</span><span class="chip" id="stAl">Assi non allineati</span><span class="chip" id="stLive">Live spento</span><span class="chip" id="stCloud">Cloud</span><span class="chip" id="stPs">Nessuna prova</span></div>
   <div class="card setup">
     <div class="row">
       <div class="field"><label for="sName">Prova / sessione</label><input id="sName" placeholder="Es. PS3 Passo Nero"></div>
@@ -119,7 +119,10 @@ body.drive .setup{display:none}
     <div class="note">Con i punti salvati la registrazione parte da sola quando la vettura scatta dal via o ci passa lanciata (anche premendo REC vicino al via si collega alla prova), conta un giro a ogni passaggio sulla linea del giro e si ferma sul fine prova. Con i giri previsti, il fine prova vale solo dopo quel numero di passaggi sulla linea del giro; se giro e fine sono lo stesso punto, si ferma all'ultimo giro. Usa gli stessi nomi delle PS dell'Engineer Book: il file si collega da solo alla PS giusta.</div></div>
   <div class="card setup"><b>Sessioni registrate</b><div class="list" id="sess"></div>
     <div class="note">Il file CSV si carica nell'Engineer Book, modulo Dati PS. Le sessioni restano su questo telefono finché non le elimini.</div></div>
-  <details class="card setup"><summary>Diretta verso l'assistenza</summary>
+  <details class="card setup"><summary>Squadra, cloud e diretta</summary>
+    <div class="note">Il codice squadra unisce i dispositivi: con lo stesso codice telefono, PC e tablet vedono le stesse prove, le stesse sessioni e la diretta.</div>
+    <div class="row"><div class="field"><label for="sbUrl">Cloud Supabase · indirizzo</label><input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
+      <div class="field"><label for="sbKey">Cloud Supabase · chiave pubblica (anon)</label><input id="sbKey"></div><button class="btn" type="button" id="bSync">Sincronizza ora</button></div>
     <div class="row"><div class="field"><label for="lCode">Codice squadra</label><input id="lCode" autocomplete="off"></div>
       <div class="field" style="flex:0 1 160px"><label for="lMs">Invio ogni</label><select id="lMs"><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
       <button class="btn" type="button" id="bLive">Attiva diretta</button></div>
@@ -278,7 +281,7 @@ function chk(a,b){return isFinite(a)&&isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<
 const fmtC=p=>p?p.lat.toFixed(6)+', '+p.lon.toFixed(6):'';
 const sameP=(a,b)=>a&&b&&hav(a.lat,a.lon,b.lat,b.lon)<40;
 function passFor(name){const today=new Date().toDateString();return (S.sessAll||[]).filter(x=>x.name===name&&new Date(x.date).toDateString()===today).length+1}
-function saveStages(){lsSet('stages',S.stages);stagesUI()}
+function saveStages(){const snap=S.stSnap||{},now={};S.stages.forEach(st=>{now[st.id]=JSON.stringify(st);if(snap[st.id]!==now[st.id])markDirty('stage',st.id)});Object.keys(snap).forEach(id=>{if(!now[id])markDirty('stage',id)});S.stSnap=now;lsSet('stages',S.stages);stagesSafeUI()}
 function stagesUI(){const pt=(st,k,l)=>`<div class="field"><label>${l}</label><div class="pt"><input data-sg="${st.id}" data-sf="${k}" value="${esc(fmtC(st[k]))}" placeholder="lat, lon" inputmode="decimal"><button class="btn" type="button" data-here="${st.id}|${k}" title="Usa la posizione attuale">Qui</button></div></div>`;
   $('#stList').innerHTML=S.stages.length?S.stages.map(st=>`<div class="stg"><div class="field"><label>Nome prova</label><input data-sg="${st.id}" data-sf="name" value="${esc(st.name)}"></div>
     ${pt(st,'s','Inizio prova')}${pt(st,'l','Linea del giro (facoltativa)')}${pt(st,'f','Fine prova')}
@@ -313,14 +316,54 @@ function psChip(){const r=S.rec;if(r&&r.stage){const st=S.stages.find(x=>x.id===
   if(S.armed){const st=S.stages.find(x=>x.id===S.armed.id);setChip('#stPs','Al via: '+(st?st.name:''),'warn');return}
   if(S.near&&S.auto&&S.tm==='ps'){setChip('#stPs',`Prossima: ${S.near.st.name} a ${(S.near.d/1000).toFixed(1)} km`);return}
   setChip('#stPs',S.stages.length?(S.auto?'Nessuna prova vicina':'Automatico spento'):'Nessuna prova')}
+/* ---------- cloud Supabase: prove e sessioni condivise fra i dispositivi ---------- */
+// la chiave "anon" è pubblica per natura: i dati sono raggiungibili solo con il codice squadra, attraverso le funzioni r4_*
+const SB_DEF={url:'https://iiadiwcgmrpyxhatpudm.supabase.co',key:'sb_publishable_I5hqAH_BjLNsnvMhX6OroA__F2OmkmO'};
+const SB={busy:false,again:false};
+const sbUrl=()=>(ls('sbUrl','')||SB_DEF.url).trim().replace(/\/$/,''),sbKey=()=>(ls('sbKey','')||SB_DEF.key).trim();
+const team=()=>String(ls('code','')||'').trim();
+const sbOn=()=>/^https:\/\//.test(sbUrl())&&sbKey().length>20&&team().length>=8;
+async function rpc(fn,args){const r=await fetch(sbUrl()+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:sbKey(),Authorization:'Bearer '+sbKey()},body:JSON.stringify(args)});
+  const t=await r.text();if(!r.ok)throw new Error(t.slice(0,160)||('HTTP '+r.status));return t?JSON.parse(t):null}
+async function gz(str){const b=await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(),u=new Uint8Array(b);let bin='';for(let i=0;i<u.length;i+=32768)bin+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(bin)}
+async function gunz(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+const csvRows=t=>t.split('\n').filter(l=>l&&l[0]!=='#'&&!/^t,/.test(l)).map(l=>l.split(',').map(x=>x===''?'':+x));
+async function sessFromCloud(id){const m=(S.cloudSess||{})[String(id)];if(!m||!sbOn())return null;try{const b=await rpc('r4_blob',{p_team:team(),p_kind:'session',p_id:String(id)});if(!b)return null;
+  const full={...m,rows:csvRows(await gunz(b))};await saveSess(full,true);return full}catch(e){toast('Cloud non raggiungibile');return null}}
+function markDirty(kind,id){const d=ls('sbDirty',{});d[kind+'|'+id]=1;lsSet('sbDirty',d);clearTimeout(SB.t);SB.t=setTimeout(sbSync,400)}
+// non ridisegnare l'elenco prove mentre si sta scrivendo una coordinata: lo si fa appena si esce dal campo
+function stagesSafeUI(){const a=document.activeElement;if(a&&$('#stList').contains(a)){SB.uiLater=true;return}SB.uiLater=false;stagesUI()}
+document.addEventListener('focusout',e=>{if(SB.uiLater&&$('#stList').contains(e.target))setTimeout(()=>{if(SB.uiLater)stagesSafeUI()},250)});
+async function sbSync(){if(!sbOn()){setChip('#stCloud',!/^https:/.test(sbUrl())?'Cloud non configurato':team().length<8?'Cloud: codice squadra di almeno 8 caratteri':'Cloud: manca la chiave','warn');return}
+  if(SB.busy){SB.again=true;return}SB.busy=true;const T=team();
+  try{if(ls('sbTeam','')!==T){lsSet('sbTeam',T);lsSet('sbSince','1970-01-01T00:00:00Z');const d=ls('sbDirty',{});S.stages.forEach(st=>d['stage|'+st.id]=1);(await allSess()).forEach(x=>d['sess|'+x.id]=1);lsSet('sbDirty',d)}
+    const dirty=ls('sbDirty',{});
+    for(const k of Object.keys(dirty)){const i=k.indexOf('|'),kind=k.slice(0,i),id=k.slice(i+1);
+      if(kind==='stage'){const st=S.stages.find(x=>x.id===id);await rpc('r4_put',{p_team:T,p_kind:'stage',p_id:id,p_data:st||null,p_blob:null,p_deleted:!st})}
+      else if(kind==='sess'){const x=(await allSess()).find(z=>String(z.id)===id);if(x){const {rows,...meta}=x;await rpc('r4_put',{p_team:T,p_kind:'session',p_id:id,p_data:meta,p_blob:await gz(csv(x)),p_deleted:false});S.cloudSess=S.cloudSess||{};S.cloudSess[id]=meta}
+        else await rpc('r4_put',{p_team:T,p_kind:'session',p_id:id,p_data:null,p_blob:null,p_deleted:true})}
+      const d2=ls('sbDirty',{});delete d2[k];lsSet('sbDirty',d2)}
+    const items=await rpc('r4_list',{p_team:T,p_since:ls('sbSince','1970-01-01T00:00:00Z')})||[];let chSt=false,chSe=false,since=ls('sbSince','1970-01-01T00:00:00Z');const pend=ls('sbDirty',{});
+    S.cloudSess=S.cloudSess||{};
+    for(const it of items){if(it.updated_at>since)since=it.updated_at;
+      if(it.kind==='stage'){if(pend['stage|'+it.id])continue;const i=S.stages.findIndex(x=>x.id===it.id);
+        if(it.deleted){if(i>=0){S.stages.splice(i,1);chSt=true}}else if(it.data&&(i<0||JSON.stringify(S.stages[i])!==JSON.stringify(it.data))){if(i>=0)S.stages[i]=it.data;else S.stages.push(it.data);chSt=true}}
+      else if(it.kind==='session'){if(it.deleted){delete S.cloudSess[it.id];chSe=true}else if(it.data){S.cloudSess[it.id]=it.data;chSe=true}}}
+    lsSet('sbSince',since);lsSet('cloudSess',S.cloudSess);
+    if(chSt){S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));lsSet('stages',S.stages);stagesSafeUI()}
+    if(chSe)listSess();
+    setChip('#stCloud','Cloud ✓ '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),'ok')}
+  catch(e){setChip('#stCloud','Cloud non raggiungibile: riprovo','bad')}
+  finally{SB.busy=false;if(SB.again){SB.again=false;setTimeout(sbSync,300)}}}
+
 /* ---------- riferimento: delta tempo e velocità per posizione ---------- */
 const sessT=s=>s.time||s.dur||0;
 function refOptions(){const sel=$('#refSel');if(!sel)return;const cur=S.ref?String(S.ref.id):'';
-  sel.innerHTML='<option value="">Nessuno</option>'+(S.sessAll||[]).filter(x=>x.rows&&x.rows.some(r=>r[1])).map(x=>`<option value="${x.id}" ${String(x.id)===cur?'selected':''}>${esc(x.name)} · P${esc(x.pass)} · ${tfmt(sessT(x))} · ${new Date(x.date).toLocaleDateString('it-IT')}</option>`).join('')}
+  sel.innerHTML='<option value="">Nessuno</option>'+(S.sessAll||[]).filter(x=>x.cloud||(x.rows&&x.rows.some(r=>r[1]))).map(x=>`<option value="${x.id}" ${String(x.id)===cur?'selected':''}>${x.cloud?'☁ ':''}${esc(x.name)} · P${esc(x.pass)} · ${tfmt(sessT(x))} · ${new Date(x.date).toLocaleDateString('it-IT')}</option>`).join('')}
 function buildRef(s){const P=[];let last=null,d=0;s.rows.forEach(r=>{const t=+r[0],la=+r[1],lo=+r[2],v=+r[3];if(!la||!lo)return;if(last&&last.lat===la&&last.lon===lo)return;if(last)d+=hav(last.lat,last.lon,la,lo);last={t,lat:la,lon:lo,v,d};P.push(last)});return P}
-function setRef(s){if(!s){S.ref=null;refUI();return}const pts=buildRef(s);if(pts.length<5){toast('Il riferimento non ha posizioni GPS');S.ref=null;refUI();return}
+async function setRef(s){if(!s){S.ref=null;refUI();return}if(!s.rows){const full=await sessFromCloud(s.id);if(!full){toast('Riferimento non scaricabile dal cloud');return}s=full}const pts=buildRef(s);if(pts.length<5){toast('Il riferimento non ha posizioni GPS');S.ref=null;refUI();return}
   S.ref={id:s.id,name:s.name,pass:s.pass,T:sessT(s),pts,D:pts[pts.length-1].d};S.refIdx=0;refOptions();refUI()}
-function autoRef(name){const c=(S.sessAll||[]).filter(x=>x.name===name&&x.stage!==undefined&&x.rows&&x.rows.some(r=>r[1])&&sessT(x)>20).sort((a,b)=>sessT(a)-sessT(b))[0]||(S.sessAll||[]).filter(x=>x.name===name&&x.rows&&x.rows.some(r=>r[1])).sort((a,b)=>sessT(a)-sessT(b))[0];if(c){setRef(c);toast('Riferimento: '+c.name+' P'+c.pass+' '+tfmt(sessT(c)))}}
+function autoRef(name){const ok=x=>x.name===name&&(x.cloud||(x.rows&&x.rows.some(r=>r[1])))&&sessT(x)>20;const c=(S.sessAll||[]).filter(ok).sort((a,b)=>sessT(a)-sessT(b))[0];if(c){setRef(c);toast('Riferimento: '+c.name+' P'+c.pass+' '+tfmt(sessT(c)))}}
 // posizione attuale proiettata sulla traccia del riferimento, cercando vicino all'ultimo punto trovato
 function refMatch(g){const P=S.ref.pts,k=111320,c=Math.cos(g.lat*Math.PI/180);let best=null;const i0=Math.max(0,(S.refIdx||0)-15),i1=Math.min(P.length-2,(S.refIdx||0)+(S.refIdx?40:P.length));
   for(let i=i0;i<=i1;i++){const A=P[i],B=P[i+1],ax=(A.lon-g.lon)*k*c,ay=(A.lat-g.lat)*k,bx=(B.lon-g.lon)*k*c,by=(B.lat-g.lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L>0?-(ax*dx+ay*dy)/L:0;t=Math.max(0,Math.min(1,t));const dd=Math.hypot(ax+t*dx,ay+t*dy);if(!best||dd<best.dd)best={i,t,dd}}
@@ -355,15 +398,15 @@ function finInfo(){$('#finInfo').textContent=S.fin?`Traguardo: ${S.fin.lat.toFix
 /* ---------- archivio sessioni (IndexedDB) ---------- */
 let DB=null;
 function db(){return new Promise((ok,ko)=>{if(DB)return ok(DB);const q=indexedDB.open('r4live',1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id'});q.onsuccess=()=>ok(DB=q.result);q.onerror=()=>ko(q.error)})}
-async function saveSess(r){const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
+async function saveSess(r,noSync){if(!noSync)setTimeout(()=>markDirty('sess',String(r.id)),50);const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
 async function allSess(){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
-async function delSess(id){const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
+async function delSess(id){setTimeout(()=>markDirty('sess',String(id)),50);if(S.cloudSess)delete S.cloudSess[String(id)];const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
 function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
   return h.concat(r.rows.map(x=>x.join(','))).join('\n')}
-async function listSess(){const L=(await allSess()).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
-  $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${(r.dist/1000).toFixed(2)} km · ${r.laps.length?r.laps.length+' tempi':'—'}</span></div>
+async function listSess(){const loc=await allSess(),ids=new Set(loc.map(x=>String(x.id)));const L=loc.concat(Object.values(S.cloudSess||{}).filter(x=>!ids.has(String(x.id))).map(x=>({...x,cloud:true}))).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
+  $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${((r.dist||0)/1000).toFixed(2)} km · ${(r.laps||[]).length?r.laps.length+' tempi':'—'} · ${r.cloud?'☁ solo nel cloud':(S.cloudSess&&S.cloudSess[String(r.id)]?'☁ sincronizzata':'su questo telefono')}</span></div>
     <div class="row"><button class="btn" type="button" data-dl="${r.id}">Scarica CSV</button><button class="btn" type="button" data-del="${r.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna sessione.</div>'}
-async function download(id){const r=(await allSess()).find(x=>x.id===+id);if(!r)return;const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
+async function download(id){let r=(await allSess()).find(x=>x.id===+id);if(!r){r=await sessFromCloud(id);if(!r)return}const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
 /* ---------- diretta ---------- */
@@ -444,18 +487,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     saveStages();$('#stBulk').value='';toast(`${n} prove aggiunte${bad?`, ${bad} con coordinate da controllare`:''}`)}
   else if(b.id==='bDrive'){document.body.classList.toggle('drive');b.textContent=document.body.classList.contains('drive')?'Mostra impostazioni':'Solo cruscotto';if(document.body.classList.contains('drive')){const s=document.createElement('button');s.className='btn';s.id='bOut';s.textContent='Mostra impostazioni';s.style.cssText='position:fixed;right:10px;top:10px;z-index:5;min-height:40px;opacity:.7';document.body.appendChild(s)}}
   else if(b.id==='bOut'){document.body.classList.remove('drive');b.remove();$('#bDrive').textContent='Solo cruscotto'}
+  else if(b.id==='bSync')sbSync();
   else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];drawMap()}});
 $('#bTiles').addEventListener('change',drawMap);
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);setRef(s||null);return}
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
+  if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync()}return}
+  if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);setRef(s||null);return}
   if(t.id==='refAuto'){lsSet('refAuto',t.checked);return}
   if(t.id==='mount'){S.mount=t.value;lsSet('mount',S.mount);if(S.mount==='auto'){S.theta=null;S.alOk=false;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};setChip('#stAl','Si allinea guidando','warn')}else if(S.cal)applyMount();else setChip('#stAl','Premi Calibra a vettura ferma','warn');return}
   if(t.id==='autoOn'){S.auto=t.checked;lsSet('auto',S.auto);if(!S.auto)S.armed=null;return}
   if(t.dataset.sf){const st=S.stages.find(x=>x.id===t.dataset.sg);if(!st)return;const k=t.dataset.sf;
     if(k==='name'||k==='n'){st[k]=t.value.trim();saveStages();return}
     if(!t.value.trim()){st[k]=null;saveStages();return}const p=parseCoord(t.value);if(!p){t.classList.add('bad');toast('Coordinate non riconosciute');return}st[k]=p;saveStages()}});window.addEventListener('resize',()=>{drawMap()});
-const code=ls('code','')||('RAN-'+rid()+'-'+rid());$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
+const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
-setMode(S.mode);finInfo();listSess();stagesUI();$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
+S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
+setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }

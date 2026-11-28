@@ -4,7 +4,7 @@ App di bordo per la Peugeot 208 Rally4: cruscotto dal vivo, registrazione delle 
 
 ## Pubblicazione su GitHub Pages (una volta sola)
 1. Su github.com crea un nuovo repository pubblico, per esempio `r4-live`.
-2. "Add file" → "Upload files": trascina tutti i file di questa cartella (index.html, manifest.webmanifest, sw.js, logo.png, icon-192.png, icon-512.png) e conferma con "Commit changes".
+2. "Add file" → "Upload files": trascina tutti i file di questa cartella (index.html, manifest.webmanifest, sw.js, logo.png, icon-192.png, icon-512.png; supabase.sql serve solo come archivio) e conferma con "Commit changes".
 3. Settings → Pages → Source: "Deploy from a branch", branch `main`, cartella `/ (root)` → Save.
 4. Dopo un minuto l'app è su `https://<tuo-utente>.github.io/r4-live/`.
 5. Sul telefono Android aprila con Chrome → menu ⋮ → "Aggiungi a schermata Home".
@@ -36,3 +36,14 @@ App di bordo per la Peugeot 208 Rally4: cruscotto dal vivo, registrazione delle 
 - In vettura: "Diretta verso l'assistenza" → codice squadra → "Attiva diretta".
 - In assistenza: stessa app, modalità "Assistenza", stesso codice → "Collega".
 - I dati passano dal server MQTT pubblico broker.hivemq.com: chi conosce il codice può vederli. Usa un codice lungo.
+
+## Cloud condiviso (telefono, PC e assistenza vedono le stesse cose)
+- Le prove con coordinate e le sessioni registrate finiscono in un archivio Supabase (progetto `r4-live`), già configurato nell'app.
+- Su OGNI dispositivo apri "Squadra, cloud e diretta" e scrivi lo stesso codice squadra (almeno 8 caratteri, es. `RANSPORT-208-26`). È la chiave dell'archivio: chi non lo conosce non vede niente.
+- Il bollino "Cloud ✓ hh:mm" indica l'ultima sincronizzazione (ogni 15 secondi, all'apertura dell'app e con "Sincronizza ora").
+- Senza copertura il telefono registra lo stesso: invia tutto appena torna la rete.
+- Sessioni: "su questo telefono" = solo locale, "☁ sincronizzata" = anche nel cloud, "☁ solo nel cloud" = registrata da un altro dispositivo (la scarichi con "Scarica CSV" o la usi come riferimento).
+- Il piano gratuito di Supabase si mette in pausa dopo 7 giorni senza uso: il file `.github/workflows/keepalive.yml` lo tiene sveglio da solo (vedi sotto).
+
+## Tenere sveglio il cloud (una volta sola)
+Carica nel repository anche la cartella `.github/workflows/` con `keepalive.yml`. Se il caricamento dal browser non accetta la cartella: "Add file" → "Create new file", come nome scrivi `.github/workflows/keepalive.yml` e incolla il contenuto del file. Poi in "Actions" verifica che "Supabase keepalive" sia attivo. Gira da solo ogni 3 giorni.
