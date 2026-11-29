@@ -43,7 +43,7 @@ App di bordo per la Peugeot 208 Rally4: cruscotto dal vivo, registrazione delle 
 - Il bollino "Cloud ✓ hh:mm" indica l'ultima sincronizzazione (ogni 15 secondi, all'apertura dell'app e con "Sincronizza ora").
 - Senza copertura il telefono registra lo stesso: invia tutto appena torna la rete.
 - Sessioni: "su questo telefono" = solo locale, "☁ sincronizzata" = anche nel cloud, "☁ solo nel cloud" = registrata da un altro dispositivo (la scarichi con "Scarica CSV" o la usi come riferimento).
-- Il piano gratuito di Supabase si mette in pausa dopo 7 giorni senza uso: il file `.github/workflows/keepalive.yml` lo tiene sveglio da solo (vedi sotto).
+- Il piano gratuito di Supabase si mette in pausa dopo 7 giorni senza uso: il controllo automatico su GitHub (`keepalive.yml`) lo tiene sveglio da solo (vedi sotto).
 
 ## Tenere sveglio il cloud (una volta sola)
-Carica nel repository anche la cartella `.github/workflows/` con `keepalive.yml`. Se il caricamento dal browser non accetta la cartella: "Add file" → "Create new file", come nome scrivi `.github/workflows/keepalive.yml` e incolla il contenuto del file. Poi in "Actions" verifica che "Supabase keepalive" sia attivo. Gira da solo ogni 3 giorni.
+Nel repository su GitHub: "Add file" → "Create new file", come nome scrivi `.github/workflows/keepalive.yml` e incolla il contenuto del file `keepalive.yml` di questa cartella → "Commit changes". Poi in "Actions" verifica che "Supabase keepalive" sia attivo. Gira da solo ogni 3 giorni.

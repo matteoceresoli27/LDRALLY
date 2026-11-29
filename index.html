@@ -66,6 +66,12 @@ input,select,textarea{font:600 16px var(--fb);color:var(--fg);background:var(--b
 .cn{display:flex;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 10px;font:600 15px var(--fn)}
 @media(max-width:560px){.dgrid{grid-template-columns:1fr 1fr}.dgrid .dbox:first-child{grid-column:1/-1}}
 details summary{cursor:pointer;color:var(--acc);font-weight:700;min-height:36px;display:flex;align-items:center}
+.tpg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tpt{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:4px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.tpt b{font:800 clamp(30px,9vw,52px)/1 var(--fn)}.tpt b small{font-size:15px;color:var(--mut)}
+.tpt.ok .tps{color:var(--acc)}.tpt.warn{background:#1d170a}.tpt.warn .tps{color:var(--amb)}.tpt.bad{background:#2a0d10}.tpt.bad .tps{color:#ff8a8f;font-weight:800}.tpt.old b{color:var(--mut)}
+.tpc{position:relative;height:230px;background:var(--bg);border:1px solid var(--line);border-radius:4px;touch-action:pan-y}.tpc canvas{position:absolute;inset:0;width:100%;height:100%}
+.tpcur{position:absolute;top:6px;background:#0f1210ee;border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:600 12px var(--fn);display:flex;flex-direction:column;gap:2px;pointer-events:none;white-space:nowrap}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:var(--ink);padding:10px 18px;font-weight:700;border-radius:4px;z-index:9}
 body.drive .setup{display:none}
@@ -108,6 +114,26 @@ body.drive .setup{display:none}
     <div class="row setup"><div class="field" style="flex:1 1 280px"><label for="refSel">Riferimento</label><select id="refSel"><option value="">Nessuno</option></select></div>
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="refAuto" style="width:22px;min-height:22px"> Miglior passaggio della prova in automatico</label></div>
     <div class="list" id="vCorners"></div></div>
+  <div class="card" id="tpCard">
+    <div class="row" style="justify-content:space-between;align-items:center"><b>Pressioni pneumatici</b><span class="chip" id="stTp">Sensori pressione spenti</span></div>
+    <div class="tpg" id="tpTiles"></div>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div class="seg" id="tpWin"><button type="button" data-tpw="120" aria-pressed="false">2 min</button><button type="button" data-tpw="600" aria-pressed="true">10 min</button><button type="button" data-tpw="3600" aria-pressed="false">1 ora</button><button type="button" data-tpw="rec" aria-pressed="false">Sessione</button></div>
+      <div class="leg"><span><i style="background:#27e03d"></i>AS</span><span><i style="background:#7fb4ff"></i>AD</span><span><i style="background:#f3b23b"></i>PS</span><span><i style="background:#ff6bd5"></i>PD</span></div></div>
+    <div class="tpc"><canvas id="tpC"></canvas><div class="tpcur hide" id="tpCur"></div></div>
+    <details class="setup"><summary>Sensori, obiettivi e allarmi</summary>
+      <div class="row"><button class="btn pri" type="button" id="tpScan">Cerca sensori Bluetooth</button><button class="btn" type="button" id="tpSim">Simula 4 sensori</button>
+        <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="tpAll" style="width:22px;min-height:22px"> Mostra anche i dispositivi sconosciuti</label></div>
+      <div class="row">
+        <div class="field"><label for="tpTf">Obiettivo a caldo anteriori (bar)</label><input id="tpTf" inputmode="decimal" placeholder="es. 2.00"></div>
+        <div class="field"><label for="tpTr">Obiettivo a caldo posteriori (bar)</label><input id="tpTr" inputmode="decimal" placeholder="es. 1.90"></div>
+        <div class="field"><label for="tpTol">Tolleranza ± (bar)</label><input id="tpTol" inputmode="decimal" placeholder="0.10"></div>
+        <div class="field"><label for="tpAtm">Pressione atmosferica (mbar)</label><input id="tpAtm" inputmode="numeric" placeholder="1013"></div></div>
+      <div class="list" id="tpList"></div>
+      <div class="note">Ogni sensore trovato compare qui sotto con pressione e frequenza di invio: scegli a quale ruota appartiene (per riconoscerlo sgonfia un attimo una ruota e guarda quale valore scende). Formati letti: DJTPMS, TPMS con servizio FBB0 e sensori "BR". Le pressioni sono relative (manometro): per i sensori che inviano la pressione assoluta l'app sottrae la pressione atmosferica impostata.</div>
+      <div class="note w" id="tpFlag">Su Chrome per Android la ricerca dei sensori richiede una sola impostazione: apri <b>chrome://flags</b>, cerca <b>Experimental Web Platform features</b>, mettilo su <b>Enabled</b> e riavvia Chrome. Concedi poi a Chrome i permessi Posizione e Dispositivi nelle vicinanze.</div>
+    </details>
+  </div>
   <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Giri / tempi</b><span class="sub" id="vDist">0.00 km</span></div><div class="laps" id="vLaps"></div></div>
   <div class="card setup"><div class="row" style="justify-content:space-between;align-items:center"><b>Prove speciali · coordinate</b>
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="autoOn" style="width:22px;min-height:22px"> Partenza e arrivo automatici</label></div>
@@ -256,12 +282,12 @@ function recRow(x){const r=S.rec;r.rows.push([+((x.pt-r.t0)/1000).toFixed(3),x.l
 function startRec(o={}){if(!S.sens){toast('Avvia prima i sensori');return}let st=o.stage;
   if(!st&&S.tm==='ps'&&S.gps&&S.stages.length){let b=null;S.stages.forEach(x=>{if(!x.s)return;const d=hav(S.gps.lat,S.gps.lon,x.s.lat,x.s.lon);if(d<150&&(!b||d<b.d))b={x,d}});if(b){st=b.x;toast('Collegata a '+st.name)}}
   S.rec={id:Date.now(),name:st?st.name:($('#sName').value.trim()||'Sessione'),pass:st?String(passFor(st.name)):$('#sPass').value,mode:st?'ps':S.tm,stage:st?st.id:null,t0:o.t0||performance.now(),lastLog:0,rows:[],laps:[],splits:[],lastCross:null,ev:[o.how||(st?'REC manuale vicino al via':'REC manuale')],date:new Date().toISOString()};
-  S.dist=0;S.max={br:0,la:0};S.armed=null;S.trace=[];S.corners=[];S.cn={max:0,min:Infinity};S.delta=null;S.refIdx=0;if(st&&$('#refAuto').checked)autoRef(st.name);if(o.t0)S.pre.filter(x=>x.pt>=o.t0).forEach(recRow);
+  S.dist=0;S.max={br:0,la:0};S.armed=null;S.trace=[];S.corners=[];S.cn={max:0,min:Infinity};S.delta=null;S.refIdx=0;if(st&&$('#refAuto').checked)autoRef(st.name);if(o.t0)S.pre.filter(x=>x.pt>=o.t0).forEach(recRow);tpSeed(S.rec);
   $('#bRec').textContent='■ STOP';$('#bRec').classList.add('on');}
 function stopRec(tEnd){const r=S.rec;if(!r)return;S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
   r.dur=tEnd!=null?tEnd:(performance.now()-r.t0)/1000;r.ev.push((tEnd!=null?'arrivo automatico ':'STOP manuale ')+r.dur.toFixed(2));if(r.stage){S.away=S.away||{};S.away[r.stage]=false}if(tEnd!=null)r.rows=r.rows.filter(x=>x[0]<=tEnd+0.05);
   if(r.stage&&r.splits.length){const last=r.splits[r.splits.length-1];if(r.dur-last>5)r.laps.push(r.dur-last)}if(r.stage)r.time=r.dur;r.dist=S.dist;r.vmax=Math.max(0,...r.rows.map(x=>+x[3]||0));delete r.lastLog;
-  saveSess(r).then(listSess);toast('Sessione salvata: '+r.name);pubNow(true)}
+  TP.lastRec=[r.t0-(performance.now()-Date.now()),Date.now()];saveSess(r).then(listSess);toast('Sessione salvata: '+r.name);pubNow(true)}
 function lapCheck(old){autoCheck(old);const r=S.rec,g=S.gps,f=S.fin;if(!r||!g||!f||r.stage)return;const d=hav(g.lat,g.lon,f.lat,f.lon),now=(performance.now()-r.t0)/1000;
   const ok=d<30&&Math.abs(angd(g.h,f.h))<75;
   if(ok){if(!r.zone||d<r.zone.d)r.zone={d,t:now};return}
@@ -401,7 +427,7 @@ function db(){return new Promise((ok,ko)=>{if(DB)return ok(DB);const q=indexedDB
 async function saveSess(r,noSync){if(!noSync)setTimeout(()=>markDirty('sess',String(r.id)),50);const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
 async function allSess(){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
 async function delSess(id){setTimeout(()=>markDirty('sess',String(id)),50);if(S.cloudSess)delete S.cloudSess[String(id)];const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
-function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
+function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,...(r.tp&&r.tp.length?[`# tp=${r.tp.map(x=>x.join(':')).join(';')}`,'# tp_format=t_s:ruota(0 AS 1 AD 2 PS 3 PD):bar:gradi_C']:[]),'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
   return h.concat(r.rows.map(x=>x.join(','))).join('\n')}
 async function listSess(){const loc=await allSess(),ids=new Set(loc.map(x=>String(x.id)));const L=loc.concat(Object.values(S.cloudSess||{}).filter(x=>!ids.has(String(x.id))).map(x=>({...x,cloud:true}))).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
   $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${((r.dist||0)/1000).toFixed(2)} km · ${(r.laps||[]).length?r.laps.length+' tempi':'—'} · ${r.cloud?'☁ solo nel cloud':(S.cloudSess&&S.cloudSess[String(r.id)]?'☁ sincronizzata':'su questo telefono')}</span></div>
@@ -416,7 +442,103 @@ function liveToggle(){if(S.live){S.live.close();S.live=null;$('#bLive').textCont
   $('#bLive').textContent='Ferma diretta'}
 function pubNow(force){if(!S.live)return;const now=Date.now(),ms=+$('#lMs').value||500;if(!force&&now-S.lastPub<ms)return;S.lastPub=now;const g=S.gps,r=S.rec;
   S.live.pub(S.topic,JSON.stringify({t:now,la:g?+g.lat.toFixed(6):null,lo:g?+g.lon.toFixed(6):null,v:g?+(g.v*3.6).toFixed(1):null,h:g?Math.round(g.h||0):null,gl:+S.gl.toFixed(2),gt:+S.gt.toFixed(2),
-    ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2),dt:r&&S.delta!=null?+S.delta.toFixed(2):null,rf:S.ref?`${S.ref.name} P${S.ref.pass}`:null,rv:r&&S.refV!=null?Math.round(S.refV):null}))}
+    ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2),dt:r&&S.delta!=null?+S.delta.toFixed(2):null,rf:S.ref?`${S.ref.name} P${S.ref.pass}`:null,rv:r&&S.refV!=null?Math.round(S.refV):null,tg:(()=>{const c=tpCfg();return[isNaN(c.tf)?null:c.tf,isNaN(c.tr)?null:c.tr,c.tol]})(),tp:TP.last.map(L=>L&&Date.now()-L.ms<600e3?[+L.b.toFixed(3),L.c,L.ms,L.iv?+L.iv.toFixed(1):null,TP.alarm[L.w!=null?L.w:TP.last.indexOf(L)]?1:0]:null)}))}
+
+/* ---------- pressioni pneumatici via Bluetooth ---------- */
+// letture: {ms (ora), w (0 AS,1 AD,2 PS,3 PD), b (bar relativi), c (°C)} ; i sensori trasmettono quando vogliono, quindi il grafico usa il tempo vero
+const TPW=['AS','AD','PS','PD'],TPC=['#27e03d','#7fb4ff','#f3b23b','#ff6bd5'];
+const TP={map:ls('tpMap',{}),sens:{},last:[null,null,null,null],hist:ls('tpHist',[]).filter(x=>Date.now()-x.ms<4*3600e3),win:ls('tpWin','600'),scan:null,sim:null,cur:null,alarm:[0,0,0,0]};
+const tpNum=(k,d)=>{const v=parseFloat(String(ls(k,'')).replace(',','.'));return !isNaN(v)?v:TP.rc&&TP.rc[k]!=null?TP.rc[k]:d};
+const tpCfg=()=>({tf:tpNum('tpTf',NaN),tr:tpNum('tpTr',NaN),tol:tpNum('tpTol',0.10)||0.10,atm:(parseFloat(ls('tpAtm','1013'))||1013)/1000});
+const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+// dati del costruttore come arriverebbero via radio: i primi due byte sono quelli che il browser usa come "company id"
+function mfrBytes(cid,dv){const u=new Uint8Array(2+dv.byteLength);u[0]=cid&255;u[1]=cid>>8;for(let i=0;i<dv.byteLength;i++)u[i+2]=dv.getUint8(i);return u}
+function tpParse(e){const name=(e.device&&e.device.name)||e.name||'',atm=tpCfg().atm,out=[];const mf=e.manufacturerData?[...e.manufacturerData.entries()]:[];
+  const svc=(e.uuids||[]).map(String).join(' ').toLowerCase();
+  for(const [cid,dv] of mf){const u=mfrBytes(cid,dv);
+    if(/^DJTPMS/i.test(name)&&u.length>=6){const kpa=(u[4]<<8)|u[5];out.push({proto:'DJTPMS',b:kpa/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u});continue}
+    if(cid===0x0100&&dv.byteLength>=15){out.push({proto:'FBB0',b:dv.getUint32(6,true)/1e5,c:dv.getInt32(10,true)/100,bat:dv.getUint8(14)+'%',raw:u});continue}
+    if((name==='BR'||/27a5/.test(svc))&&u.length>=5){const psi=((u[3]<<8)|u[4])/10;out.push({proto:'BR',b:psi*0.0689476-atm,c:u[2],bat:u[1]/10+' V',raw:u});continue}}
+  if(!out.length&&e.serviceData&&/^DJTPMS/i.test(name))for(const [,dv] of e.serviceData){const u=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);if(u.length>=6)out.push({proto:'DJTPMS',b:((u[4]<<8)|u[5])/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u})}
+  return out[0]||null}
+function tpAdv(e){const id=e.device&&e.device.id||e.id;if(!id)return;const p=tpParse(e);const name=(e.device&&e.device.name)||e.name||'';
+  if(!p){if(!$('#tpAll').checked)return;const mf=e.manufacturerData?[...e.manufacturerData.entries()].map(([c,d])=>hex(mfrBytes(c,d))).join(' / '):'';TP.sens[id]={...(TP.sens[id]||{}),id,name:name||'?',proto:'sconosciuto',raw:mf,rssi:e.rssi,ms:Date.now(),unk:true};tpListLater();return}
+  tpReading(id,{...p,name,rssi:e.rssi})}
+function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:0,iv:null});
+  if(s.ms&&s.b!=null){const d=(now-s.ms)/1000;if(d>0.3)s.iv=s.iv==null?d:s.iv*0.7+d*0.3}
+  Object.assign(s,{name:p.name,proto:p.proto,b:p.b,c:p.c,bat:p.bat,rssi:p.rssi,raw:p.raw?hex(p.raw):'',ms:now,unk:false});s.n++;
+  const w=TP.map[id];if(w==null||w<0){tpListLater();return}
+  const r={ms:now,w,b:+p.b.toFixed(3),c:p.c!=null?+(+p.c).toFixed(1):null};if(String(id).startsWith('SIM'))r.sim=1;TP.last[w]={...r,bat:p.bat,iv:s.iv,id};TP.hist.push(r);if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);
+  // calo rapido: più di 0,20 bar sotto il massimo dell'ultimo minuto
+  const mx=Math.max(...TP.hist.filter(x=>x.w===w&&now-x.ms<60000).map(x=>x.b));if(mx-r.b>0.2){if(!TP.alarm[w])toast(`${TPW[w]}: calo di pressione ${(mx-r.b).toFixed(2)} bar!`);TP.alarm[w]=now}else if(TP.alarm[w]&&now-TP.alarm[w]>60000)TP.alarm[w]=0;
+  if(S.rec){const rr=S.rec;(rr.tp=rr.tp||[]).push([+((performance.now()-rr.t0)/1000).toFixed(2),w,+r.b.toFixed(3),r.c])}
+  if(!TP.saveT)TP.saveT=setTimeout(()=>{TP.saveT=null;lsSet('tpHist',TP.hist.slice(-6000))},5000);
+  tpTiles();tpDraw();tpListLater();pubNow()}
+function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;r.tp=TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c])}
+function tpState(w){const L=TP.last[w];if(!L)return{cls:'',t:'nessun dato'};const cf=tpCfg(),tg=w<2?cf.tf:cf.tr,age=(Date.now()-L.ms)/1000;
+  if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>120)return{cls:'old',t:`dato vecchio ${Math.round(age/60)} min`};
+  if(isNaN(tg))return{cls:'',t:''};const d=L.b-tg,a=Math.abs(d);return{cls:a<=cf.tol?'ok':a<=2*cf.tol?'warn':'bad',t:(d>=0?'+':'−')+Math.abs(d).toFixed(2)+' su '+tg.toFixed(2)}}
+function tpTileHtml(w,L,st){const age=L?Math.round((Date.now()-L.ms)/1000):null;
+  return `<div class="tpt ${st.cls}" style="border-left-color:${TPC[w]}"><span class="lbl">${TPW[w]}</span><b>${L?L.b.toFixed(2):'–.––'}<small> bar</small></b>
+    <span class="sub">${L&&L.c!=null?Math.round(L.c)+' °C · ':''}${age!=null?(age<60?age+' s fa':Math.round(age/60)+' min fa'):''}${L&&L.iv?' · ogni '+(L.iv<10?L.iv.toFixed(1):L.iv.toFixed(0))+' s':''}</span><span class="sub tps">${st.t}</span></div>`}
+function tpTiles(){$('#tpTiles').innerHTML=[0,1,2,3].map(w=>tpTileHtml(w,TP.last[w],tpState(w))).join('');
+  const n=TP.last.filter(Boolean).length;if(TP.scan||TP.sim)setChip('#stTp',n?`${n}/4 ruote · ${TP.sim?'simulazione':'in ascolto'}`:'In ascolto: nessun sensore abbinato',n===4?'ok':'warn')}
+function tpListLater(){clearTimeout(TP.lt);TP.lt=setTimeout(tpList,400)}
+function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='SELECT')return;
+  const L=Object.values(TP.sens).sort((x,y)=>(x.unk-y.unk)||(y.ms-x.ms)).slice(0,30);
+  el.innerHTML=L.length?L.map(s=>`<div class="it"><span><b>${esc(s.name||'?')}</b> <span class="sub">${esc(s.proto)} · ${esc(String(s.id).slice(-6))} · ${s.rssi!=null?s.rssi+' dBm':''}</span><br>
+    <span class="sub">${s.unk?esc(s.raw||''):(s.b!=null?s.b.toFixed(2)+' bar · '+(s.c!=null?Math.round(s.c)+' °C · ':'')+(s.iv?'ogni '+s.iv.toFixed(1)+' s · ':'')+s.n+' letture · batt. '+esc(s.bat||''):'')}</span>${!s.unk&&s.raw?`<br><span class="sub" style="font-size:11px">${esc(s.raw)}</span>`:''}</span>
+    ${s.unk?'':`<select data-tpid="${esc(s.id)}" style="width:auto"><option value="-1">Non usato</option>${TPW.map((n,i)=>`<option value="${i}" ${TP.map[s.id]===i?'selected':''}>${n}</option>`).join('')}</select>`}</div>`).join(''):'<div class="sub">Nessun sensore ancora: premi "Cerca sensori Bluetooth" con le ruote gonfie (molti sensori trasmettono solo sotto pressione e si svegliano quando la ruota gira).</div>'}
+function tpAssign(id,w){Object.keys(TP.map).forEach(k=>{if(TP.map[k]===w&&w>=0)delete TP.map[k]});if(w<0)delete TP.map[id];else TP.map[id]=w;lsSet('tpMap',Object.fromEntries(Object.entries(TP.map).filter(([k])=>!k.startsWith('SIM'))));
+  if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+sn.b.toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
+  TP.last=[null,null,null,null];Object.values(TP.sens).forEach(s=>{const x=TP.map[s.id];if(x!=null&&s.b!=null)TP.last[x]={ms:s.ms,w:x,b:s.b,c:s.c,bat:s.bat,iv:s.iv,id:s.id}});tpTiles();tpDraw();tpList()}
+async function tpScan(){const bt=navigator.bluetooth;
+  if(!bt){setChip('#stTp','Bluetooth non disponibile in questo browser','bad');$('#tpFlag').classList.remove('hide');return}
+  if(TP.scan){try{TP.scan.stop()}catch(e){}TP.scan=null;$('#tpScan').textContent='Cerca sensori Bluetooth';setChip('#stTp','Sensori pressione spenti','');return}
+  if(!bt.requestLEScan){setChip('#stTp','Serve chrome://flags → Experimental Web Platform features','bad');toast('Attiva prima l\'impostazione di Chrome indicata sotto');document.querySelector('#tpCard details').open=true;return}
+  try{if(!TP.lis){bt.addEventListener('advertisementreceived',tpAdv);TP.lis=true}
+    TP.scan=await bt.requestLEScan({acceptAllAdvertisements:true,keepRepeatedDevices:true});$('#tpScan').textContent='Ferma ricerca';tpTiles();toast('In ascolto dei sensori')}
+  catch(e){setChip('#stTp','Ricerca non avviata: '+(e.message||e.name).slice(0,60),'bad')}}
+function tpSimToggle(){if(TP.sim){clearInterval(TP.sim);TP.sim=null;$('#tpSim').textContent='Simula 4 sensori';TP.map=ls('tpMap',{});Object.keys(TP.sens).filter(k=>k.startsWith('SIM')).forEach(k=>delete TP.sens[k]);TP.hist=TP.hist.filter(x=>!x.sim);lsSet('tpHist',TP.hist.slice(-6000));tpAssign('x',-1);setChip('#stTp','Sensori pressione spenti','');return}
+  const base=[1.82,1.84,1.72,1.74],t0=Date.now();TP.map={};TPW.forEach((n,i)=>{TP.map['SIM-'+n]=i});TP.last=[null,null,null,null];
+  TP.sim=setInterval(()=>{const w=Math.floor(Math.random()*4),m=(Date.now()-t0)/60000,b=base[w]+0.22*(1-Math.exp(-m/1.5))+(Math.random()-.5)*0.02;tpReading('SIM-'+TPW[w],{proto:'simulato',name:'SIM '+TPW[w],b,c:20+30*(1-Math.exp(-m/1.5)),bat:'3.0 V',rssi:-60})},600);
+  $('#tpSim').textContent='Ferma simulazione';tpTiles()}
+// grafico tempo / pressione
+function tpSeries(){const win=TP.win,now=Date.now();let t0,t1=now,rec=null;
+  if(win==='rec'){const r=S.rec||null;const off=performance.now()-Date.now();if(r){t0=r.t0-off}else if(TP.lastRec){t0=TP.lastRec[0];t1=TP.lastRec[1]}else t0=now-600e3}else t0=now-(+win)*1000;
+  const pts=[[],[],[],[]];TP.hist.forEach(x=>{if(x.ms>=t0&&x.ms<=t1)pts[x.w].push(x)});
+  // il valore precedente all'inizio finestra tiene la linea continua
+  [0,1,2,3].forEach(w=>{let p=null;for(const x of TP.hist){if(x.w!==w)continue;if(x.ms<t0)p=x;else break}if(p)pts[w].unshift({...p,ms:t0,carry:true})});
+  return{t0,t1,pts}}
+function tpDraw(){const cv=$('#tpC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const {t0,t1,pts}=tpSeries(),cf=tpCfg();TP.view={t0,t1,pts};
+  const all=pts.flat().map(p=>p.b).concat([cf.tf,cf.tr].filter(v=>!isNaN(v)));let lo=all.length?Math.min(...all):1.6,hi=all.length?Math.max(...all):2.2;
+  if(hi-lo<0.2){const m=(hi+lo)/2;lo=m-0.1;hi=m+0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
+  const L=46,R=8,T=8,B=22,X=t=>L+(t-t0)/Math.max(1,t1-t0)*(W-L-R),Y=b=>T+(hi-b)/(hi-lo)*(H-T-B);TP.ax={X,Y,L,R,T,B,W,H,lo,hi};
+  const step=[0.01,0.02,0.05,0.1,0.2,0.5,1].find(s=>(hi-lo)/s<=7)||1;x.font='600 11px ui-monospace,monospace';x.textAlign='right';x.textBaseline='middle';
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=Y(v);x.strokeStyle='#283029';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillStyle='#9aa49c';x.fillText(v.toFixed(2),L-5,y)}
+  const span=(t1-t0)/1000,ts=[5,10,15,30,60,120,300,600,900,1800,3600].find(s=>span/s<=6)||3600;x.textAlign='center';x.textBaseline='top';
+  for(let s=Math.ceil(0/ts)*ts;s<=span;s+=ts){const xx=X(t0+s*1000);x.strokeStyle='#1c221d';x.beginPath();x.moveTo(xx,T);x.lineTo(xx,H-B);x.stroke();
+    x.fillStyle='#9aa49c';{const q=Math.round(span-s);x.fillText(TP.win==='rec'?tfmt(s).replace(/\.\d$/,''):q===0?'ora':'−'+(q>=60?Math.floor(q/60)+':'+String(q%60).padStart(2,'0'):q+' s'),xx,H-B+5)}}
+  x.setLineDash([5,4]);[[cf.tf,'#27e03d'],[cf.tr,'#f3b23b']].forEach(([v,c])=>{if(isNaN(v)||v<lo||v>hi)return;x.strokeStyle=c+'88';x.beginPath();x.moveTo(L,Y(v));x.lineTo(W-R,Y(v));x.stroke()});x.setLineDash([]);
+  pts.forEach((P,w)=>{if(!P.length)return;x.strokeStyle=TPC[w];x.lineWidth=2;x.beginPath();P.forEach((p,i)=>{const xx=X(p.ms),yy=Y(p.b);i?x.lineTo(xx,yy):x.moveTo(xx,yy)});
+    const lp=P[P.length-1];if(TP.win!=='rec'||S.rec){x.lineTo(X(t1),Y(lp.b))}x.stroke();x.fillStyle=TPC[w];P.forEach(p=>{if(p.carry)return;x.beginPath();x.arc(X(p.ms),Y(p.b),2.6,0,7);x.fill()})});
+  if(!pts.some(P=>P.length)){x.fillStyle='#9aa49c';x.textAlign='center';x.textBaseline='middle';x.font='600 13px system-ui';x.fillText('Nessuna lettura in questa finestra',W/2,H/2)}
+  if(TP.cur!=null){const xx=TP.cur;x.strokeStyle='#f1f4f0';x.lineWidth=1;x.beginPath();x.moveTo(xx,T);x.lineTo(xx,H-B);x.stroke()}}
+function tpCursor(e){const cv=$('#tpC'),A=TP.ax,V=TP.view;if(!A||!V)return;const rc=cv.getBoundingClientRect(),px=Math.max(A.L,Math.min(A.W-A.R,e.clientX-rc.left));TP.cur=px;
+  const t=V.t0+(px-A.L)/(A.W-A.L-A.R)*(V.t1-V.t0);const vals=V.pts.map(P=>{let p=null;for(const q of P){if(q.ms<=t)p=q;else break}return p});
+  const s=(V.t1-t)/1000,lab=TP.win==='rec'?tfmt((t-V.t0)/1000):(s<60?'−'+Math.round(s)+' s':'−'+(s/60).toFixed(1)+' min')+' · '+new Date(t).toLocaleTimeString('it-IT');
+  const c=$('#tpCur');c.innerHTML=`<b>${lab}</b>`+vals.map((p,w)=>`<span style="color:${TPC[w]}">${TPW[w]} ${p?p.b.toFixed(2):'–'}${p&&p.c!=null?' · '+Math.round(p.c)+'°':''}</span>`).join('');
+  c.classList.remove('hide');c.style.left=(px>A.W/2?Math.max(0,px-c.offsetWidth-8):px+8)+'px';tpDraw()}
+function tpInit(){['tpTf','tpTr','tpTol','tpAtm'].forEach(k=>{const v=ls(k,'');$('#'+k).value=v});
+  document.querySelectorAll('[data-tpw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpw===TP.win));
+  const cv=$('#tpC');cv.addEventListener('pointermove',tpCursor);cv.addEventListener('pointerdown',tpCursor);cv.addEventListener('pointerleave',()=>{TP.cur=null;$('#tpCur').classList.add('hide');tpDraw()});
+  if(navigator.bluetooth&&navigator.bluetooth.requestLEScan)$('#tpFlag').classList.add('hide');
+  TP.last=[null,null,null,null];TP.hist.forEach(r=>{TP.last[r.w]={...r}});tpTiles();tpList();tpDraw();setInterval(()=>{tpTiles();if(TP.cur==null)tpDraw()},5000)}
+// assistenza: le letture arrivano dalla diretta della vettura
+function tpRemote(m){if(m.tg)TP.rc={tpTf:m.tg[0],tpTr:m.tg[1],tpTol:m.tg[2]};if(!Array.isArray(m.tp))return;const sk=(m.rx||Date.now())-(m.t||Date.now());let ch=false;
+  m.tp.forEach((v,w)=>{if(!v)return;TP.alarm[w]=v[4]?Date.now():0;const ms=v[2]+sk,L=TP.last[w];if(L&&L.ms>=ms-50)return;const r={ms,w,b:v[0],c:v[1]};TP.last[w]={...r,iv:v[3]||null};TP.hist.push(r);ch=true});
+  setChip('#stTp',`${TP.last.filter(Boolean).length}/4 ruote · dalla vettura`,'ok');if(ch){if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);if(!TP.saveT)TP.saveT=setTimeout(()=>{TP.saveT=null;lsSet('tpHist',TP.hist.slice(-6000))},5000);tpTiles();tpDraw()}}
 
 /* ---------- grafica ---------- */
 function ggDraw(cv,trail,gl,gt){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
@@ -444,7 +566,7 @@ function boxConnect(){if(B.mq){B.mq.close();B.mq=null;$('#bConn').textContent='C
   B.mq=new MQ(ls('broker','')||DEF_BROKER,(k,a,b)=>{if(k==='state')setChip('#bSt',a==='on'?'Collegato':'Riconnessione…',a==='on'?'ok':'warn');if(k==='msg')boxMsg(b)});B.mq.sub(topic(code));$('#bConn').textContent='Scollega'}
 function boxMsg(s){let m;try{m=JSON.parse(s)}catch(e){return}B.last={...m,rx:Date.now()};
   if(m.la!=null){const p=B.trail[B.trail.length-1];if(!p||p[0]!==m.la||p[1]!==m.lo){B.trail.push([m.la,m.lo,m.v||0]);if(B.trail.length>6000)B.trail.shift()}}
-  B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
+  tpRemote(B.last);B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
 function boxView(){const m=B.last;if(!m)return;{const e=$('#bDelta');if(m.dt!=null){e.textContent=(m.dt>0?'+':m.dt<0?'−':'±')+Math.abs(m.dt).toFixed(2);e.className=m.dt<0?'fast':'slow'}else{e.textContent='–';e.className=''}$('#bRef').textContent=m.rf?`${m.rf}${m.rv!=null?' · rif. '+m.rv+' km/h qui':''}`:'nessun riferimento'}
   $('#bSpd').innerHTML=(m.v!=null?Math.round(m.v):'–')+'<small>km/h</small>';
   const el=m.rec&&m.el!=null?m.el+(Date.now()-m.rx)/1000-(m.lc!=null?m.lc:0):null;$('#bTmr').textContent=el!=null?tfmt(el):'ferma';
@@ -472,7 +594,7 @@ function drawMap(){const cv=$('#map'),W=cv.clientWidth,H=cv.clientHeight,dpr=dev
   const c=P(T[T.length-1][0],T[T.length-1][1]);x.fillStyle='#fff';x.beginPath();x.arc(c[0],c[1],8,0,7);x.fill();x.fillStyle='#e8141f';x.beginPath();x.arc(c[0],c[1],5,0,7);x.fill()}
 
 /* ---------- interfaccia ---------- */
-function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');if(m==='box')setTimeout(drawMap,50)}
+function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');{const c=$('#tpCard'),bx=$('#box .dash');if(c){if(m==='box')bx.after(c);else $('#refCard').after(c);setTimeout(tpDraw,50)}}if(m==='box')setTimeout(drawMap,50)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mode)setMode(b.dataset.mode);
   else if(b.dataset.tm){if(S.rec){toast('Ferma prima la registrazione');return}S.tm=b.dataset.tm;lsSet('tm',S.tm);document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm))}
@@ -487,6 +609,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     saveStages();$('#stBulk').value='';toast(`${n} prove aggiunte${bad?`, ${bad} con coordinate da controllare`:''}`)}
   else if(b.id==='bDrive'){document.body.classList.toggle('drive');b.textContent=document.body.classList.contains('drive')?'Mostra impostazioni':'Solo cruscotto';if(document.body.classList.contains('drive')){const s=document.createElement('button');s.className='btn';s.id='bOut';s.textContent='Mostra impostazioni';s.style.cssText='position:fixed;right:10px;top:10px;z-index:5;min-height:40px;opacity:.7';document.body.appendChild(s)}}
   else if(b.id==='bOut'){document.body.classList.remove('drive');b.remove();$('#bDrive').textContent='Solo cruscotto'}
+  else if(b.id==='tpScan')tpScan();else if(b.id==='tpSim')tpSimToggle();
+  else if(b.dataset.tpw){TP.win=b.dataset.tpw;lsSet('tpWin',TP.win);document.querySelectorAll('[data-tpw]').forEach(x=>x.setAttribute('aria-pressed',x===b));tpDraw()}
   else if(b.id==='bSync')sbSync();
   else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];drawMap()}});
 $('#bTiles').addEventListener('change',drawMap);
@@ -495,17 +619,20 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync()}return}
   if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);setRef(s||null);return}
   if(t.id==='refAuto'){lsSet('refAuto',t.checked);return}
+  if(t.dataset.tpid!=null){tpAssign(t.dataset.tpid,+t.value);return}
+  if(['tpTf','tpTr','tpTol','tpAtm'].includes(t.id)){lsSet(t.id,t.value.trim().replace(',','.'));tpTiles();tpDraw();return}
+  if(t.id==='tpAll'){tpListLater();return}
   if(t.id==='mount'){S.mount=t.value;lsSet('mount',S.mount);if(S.mount==='auto'){S.theta=null;S.alOk=false;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};setChip('#stAl','Si allinea guidando','warn')}else if(S.cal)applyMount();else setChip('#stAl','Premi Calibra a vettura ferma','warn');return}
   if(t.id==='autoOn'){S.auto=t.checked;lsSet('auto',S.auto);if(!S.auto)S.armed=null;return}
   if(t.dataset.sf){const st=S.stages.find(x=>x.id===t.dataset.sg);if(!st)return;const k=t.dataset.sf;
     if(k==='name'||k==='n'){st[k]=t.value.trim();saveStages();return}
-    if(!t.value.trim()){st[k]=null;saveStages();return}const p=parseCoord(t.value);if(!p){t.classList.add('bad');toast('Coordinate non riconosciute');return}st[k]=p;saveStages()}});window.addEventListener('resize',()=>{drawMap()});
+    if(!t.value.trim()){st[k]=null;saveStages();return}const p=parseCoord(t.value);if(!p){t.classList.add('bad');toast('Coordinate non riconosciute');return}st[k]=p;saveStages()}});window.addEventListener('resize',()=>{drawMap();tpDraw()});
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
 S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
-setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
+tpInit();setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
+window.__TP=TP;window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
 </script>
 </body></html>
