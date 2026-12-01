@@ -98,7 +98,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 .a-delta .lbl,.a-delta .sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a-delta.one{grid-template-columns:1fr!important}.a-delta.one .dbox b{font-size:min(50cqh,22cqw)}
 .a-delta .dbox:first-child{grid-column:auto!important}
-.a-spd{grid-area:spd;padding:0}.a-spd .spdc{height:100%;border:0}
+.a-spd{grid-area:spd;padding:0}.a-spd .spdc{height:100%;border:0;position:relative}.a-spd .leg.ov{left:44px;right:auto;top:4px;gap:10px}
 .leg.ov{position:absolute;top:3px;right:6px;gap:8px;font-size:11px;pointer-events:none}
 .a-tp{grid-area:tp;container-type:size}.a-tp .tpg{height:100%;grid-template-rows:1fr 1fr;gap:6px}
 .a-tp .tpt{padding:3px 8px;justify-content:center;overflow:hidden;gap:0}
@@ -115,24 +115,24 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 .a-laps .laps{flex:1;overflow:hidden;font-size:15px;gap:3px}.a-laps .laps div{padding:2px 8px}
 .a-map{grid-area:map;height:auto!important}
 /* telefono in verticale */
-#carDash{grid-template-columns:1fr 1fr;grid-template-rows:auto 1.15fr .62fr 1.2fr 1.15fr 1fr .95fr;
-  grid-template-areas:"st st" "main main" "delta delta" "spd spd" "tp tp" "tpc tpc" "gg laps"}
+#carDash{grid-template-columns:1fr 1fr;grid-template-rows:auto 1.15fr .55fr 1.25fr 1.3fr 1fr;
+  grid-template-areas:"st st" "main main" "delta delta" "tp tp" "tpc tpc" "gg laps"}
 /* telefono in orizzontale o schermo largo */
 @media (orientation:landscape){
   #carDash{grid-template-columns:1.05fr 1.25fr 1fr;grid-template-rows:auto 1.1fr .8fr 1fr;
-    grid-template-areas:"st st st" "main spd tp" "delta tpc tp" "laps tpc gg"}
+    grid-template-areas:"st st st" "main tpc tp" "delta tpc tp" "laps tpc gg"}
   #carDash .a-delta .dbox{padding:3px 6px}
 }
 /* assistenza */
-#boxDash{grid-template-columns:1fr 1fr;grid-template-rows:auto 1.6fr .8fr .55fr 1.1fr 1fr .9fr;
-  grid-template-areas:"st st" "map map" "main main" "delta delta" "tp tp" "tpc tpc" "gg laps"}
+#boxDash{grid-template-columns:1fr 1fr;grid-template-rows:auto 1.3fr .7fr .45fr 1.3fr 1fr .9fr .8fr;
+  grid-template-areas:"st st" "map map" "main main" "delta delta" "spd spd" "tp tp" "tpc tpc" "gg laps"}
 @media (orientation:landscape){
-  #boxDash{grid-template-columns:1.45fr 1fr 1fr;grid-template-rows:auto .9fr .55fr 1.15fr 1fr;
-    grid-template-areas:"st st st" "map main tp" "map delta tp" "map tpc gg" "map tpc laps"}
+  #boxDash{grid-template-columns:1.3fr 1fr 1fr;grid-template-rows:auto .8fr .45fr .9fr 1.15fr;
+    grid-template-areas:"st st st" "map main tp" "map delta tp" "map gg laps" "spd spd tpc"}
 }
 .tph{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
 .a-st .chips{flex-wrap:wrap!important;gap:3px}.a-st .chip{font-size:10px!important;max-width:48vw;overflow:hidden;text-overflow:ellipsis}
-@media (orientation:portrait){#carDash{grid-template-rows:auto .9fr .5fr .95fr 1fr 1.15fr .8fr}}
+
 .a-delta .dbox{gap:0}.a-delta .dbox b{white-space:nowrap;overflow:hidden;line-height:1;font-size:min(40cqh,8cqw)}.a-delta .sub{font-size:10px;line-height:1.1}.a-delta .lbl{line-height:1.1}
 .a-gg .gvals div{display:flex;flex-direction:column;justify-content:center;line-height:1}.a-gg .gvals span{font-size:9px}
 .a-st .chip{max-width:24vw}
@@ -145,7 +145,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v9</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v10</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -160,7 +160,6 @@ body.drive .setup{display:none}
       <div class="dbox"><span class="lbl">Rif. qui</span><b id="vRefV">–</b><span class="sub" id="vRefDv"></span></div>
       <div class="dbox"><span class="lbl">Ultima curva</span><b id="vCorner">–</b><span class="sub" id="vCornerD"></span></div>
   </div>
-  <div class="a-spd tile"><div class="spdc"><canvas id="spdC"></canvas></div><div class="leg ov"><span><i style="background:var(--acc)"></i>ora</span><span><i style="background:var(--blue)"></i>rif.</span></div></div>
   <div class="a-tp" id="slotTpA"><div class="tpg" id="tpTiles"></div></div>
   <div class="a-tpc tile" id="slotTpB"><div class="tpbar"><div class="seg sm" id="tpWin"><button type="button" data-tpw="120" aria-pressed="false">2′</button><button type="button" data-tpw="600" aria-pressed="true">10′</button><button type="button" data-tpw="3600" aria-pressed="false">1 h</button><button type="button" data-tpw="rec" aria-pressed="false">Sess.</button></div><div class="leg"><span><i style="background:#27e03d"></i>AS</span><span><i style="background:#7fb4ff"></i>AD</span><span><i style="background:#f3b23b"></i>PS</span><span><i style="background:#ff6bd5"></i>PD</span></div></div>
     <div class="tpc"><canvas id="tpC"></canvas><div class="tpcur hide" id="tpCur"></div></div></div>
@@ -234,6 +233,7 @@ body.drive .setup{display:none}
   <div class="a-map map" id="mapBox"><canvas id="map"></canvas><span class="attr" id="attr">© OpenStreetMap</span></div>
   <div class="a-main tile"><div class="spd" id="bSpd">–<small>km/h</small></div><div class="mcol"><div class="tmr" id="bTmr">–</div></div></div>
   <div class="a-delta dgrid one"><div class="dbox"><span class="lbl">Delta sul riferimento</span><b id="bDelta">–</b><span class="sub" id="bRef">nessun riferimento</span></div></div>
+  <div class="a-spd tile"><div class="spdc"><canvas id="spdBox"></canvas><div class="tpcur hide" id="spdCur"></div></div><div class="leg ov"><span><i style="background:var(--acc)"></i>giro attuale</span><span><i style="background:var(--blue)"></i>riferimento</span><span id="spdRefN" class="sub"></span></div></div>
   <div class="a-tp" id="bslotTpA"></div>
   <div class="a-tpc tile" id="bslotTpB"></div>
   <div class="a-gg tile"><div class="ggw"><div class="gg"><canvas id="ggBox"></canvas></div></div>
@@ -516,7 +516,7 @@ function liveToggle(){if(S.live){S.live.close();S.live=null;$('#bLive').textCont
   $('#bLive').textContent='Ferma diretta'}
 function pubNow(force){if(!S.live)return;const now=Date.now(),ms=+$('#lMs').value||500;if(!force&&now-S.lastPub<ms)return;S.lastPub=now;const g=S.gps,r=S.rec;
   S.live.pub(S.topic,JSON.stringify({t:now,la:g?+g.lat.toFixed(6):null,lo:g?+g.lon.toFixed(6):null,v:g?+(g.v*3.6).toFixed(1):null,h:g?Math.round(g.h||0):null,gl:+S.gl.toFixed(2),gt:+S.gt.toFixed(2),
-    ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2),dt:r&&S.delta!=null?+S.delta.toFixed(2):null,rf:S.ref?`${S.ref.name} P${S.ref.pass}`:null,rv:r&&S.refV!=null?Math.round(S.refV):null,tg:(()=>{const c=tpCfg();return[isNaN(c.tf)?null:c.tf,isNaN(c.tr)?null:c.tr,c.tol]})(),tp:TP.last.map(L=>L&&Date.now()-L.ms<600e3?[+L.b.toFixed(3),L.c,L.ms,L.iv?+L.iv.toFixed(1):null,TP.alarm[L.w!=null?L.w:TP.last.indexOf(L)]?1:0]:null)}))}
+    ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2),dt:r&&S.delta!=null?+S.delta.toFixed(2):null,rf:S.ref?`${S.ref.name} P${S.ref.pass}`:null,rv:r&&S.refV!=null?Math.round(S.refV):null,x:r&&S.trace&&S.trace.length?Math.round(S.trace[S.trace.length-1][0]):null,ri:S.ref?String(S.ref.id):null,tg:(()=>{const c=tpCfg();return[isNaN(c.tf)?null:c.tf,isNaN(c.tr)?null:c.tr,c.tol]})(),tp:TP.last.map(L=>L&&Date.now()-L.ms<600e3?[+L.b.toFixed(3),L.c,L.ms,L.iv?+L.iv.toFixed(1):null,TP.alarm[L.w!=null?L.w:TP.last.indexOf(L)]?1:0]:null)}))}
 
 /* ---------- pressioni pneumatici via Bluetooth ---------- */
 // letture: {ms (ora), w (0 AS,1 AD,2 PS,3 PD), b (bar relativi), c (°C)} ; i sensori trasmettono quando vogliono, quindi il grafico usa il tempo vero
@@ -614,6 +614,38 @@ function tpRemote(m){if(m.tg)TP.rc={tpTf:m.tg[0],tpTr:m.tg[1],tpTol:m.tg[2]};if(
   m.tp.forEach((v,w)=>{if(!v)return;TP.alarm[w]=v[4]?Date.now():0;const ms=v[2]+sk,L=TP.last[w];if(L&&L.ms>=ms-50)return;const r={ms,w,b:v[0],c:v[1]};TP.last[w]={...r,iv:v[3]||null};TP.hist.push(r);ch=true});
   setChip('#stTp',`${TP.last.filter(Boolean).length}/4 ruote · dalla vettura`,'ok');if(ch){if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);if(!TP.saveT)TP.saveT=setTimeout(()=>{TP.saveT=null;lsSet('tpHist',TP.hist.slice(-6000))},5000);tpTiles();tpDraw()}}
 
+
+/* ---------- assistenza: velocità / distanza, giro attuale sul riferimento ---------- */
+const BS={trace:[],wasRec:false,lastEl:null,ref:null,cur:null};
+function boxSpdMsg(m){
+  if(m.rec&&m.x!=null){if(!BS.wasRec||(m.el!=null&&BS.lastEl!=null&&m.el<BS.lastEl-1))BS.trace=[];const L=BS.trace[BS.trace.length-1];
+    if(!L||m.x>=L[0]-5)BS.trace.push([m.x,m.v||0,m.rv]);if(BS.trace.length>8000)BS.trace.shift()}
+  BS.wasRec=!!m.rec;BS.lastEl=m.el;
+  if(!m.ri)BS.ref=null;else if(!BS.ref||BS.ref.id!==m.ri||(!BS.ref.pts&&!BS.ref.busy&&Date.now()-BS.ref.at>20000))boxLoadRef(m.ri,m.rf);
+  drawBoxSpd()}
+async function boxLoadRef(id,name){BS.ref={id,name,pts:null,busy:true,at:Date.now()};let s=null;try{s=await sessFromCloud(id)}catch(e){}
+  if(BS.ref&&BS.ref.id===id){if(s){const pts=buildRef(s);BS.ref={id,name,pts:pts.length>4?pts:null,D:pts.length?pts[pts.length-1].d:0,at:Date.now()}}else{BS.ref.busy=false;BS.ref.at=Date.now()}}drawBoxSpd()}
+function drawBoxSpd(){const cv=$('#spdBox');if(!cv||!cv.clientWidth)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const T=BS.trace,R=BS.ref&&BS.ref.pts;
+  // senza riferimento scaricato si usa la velocità del riferimento mandata dalla vettura punto per punto
+  const RL=R?R.map(p=>[p.d,p.v]):T.filter(p=>p[2]!=null).map(p=>[p[0],p[2]]);
+  const D=Math.max(R?BS.ref.D:0,T.length?T[T.length-1][0]:0,300),vm=Math.max(60,...RL.map(p=>p[1]),...T.map(p=>p[1]))*1.08;
+  const L=38,Rr=10,Tp=22,B=20,X=d=>L+d/D*(W-L-Rr),Y=v=>Tp+(1-v/vm)*(H-Tp-B);BS.ax={X,L,Rr,W,D};
+  x.font='11px ui-monospace,monospace';x.lineWidth=1;const vs=vm>150?50:vm>80?20:10;
+  for(let v=0;v<=vm;v+=vs){x.strokeStyle='#283029';x.beginPath();x.moveTo(L,Y(v));x.lineTo(W-Rr,Y(v));x.stroke();x.fillStyle='#9aa49c';x.textAlign='right';x.fillText(v,L-5,Y(v)+4)}
+  const ks=[100,200,250,500,1000,2000,5000].find(k=>D/k<=10)||5000;x.textAlign='center';
+  for(let d=0;d<=D;d+=ks){x.strokeStyle='#1c221d';x.beginPath();x.moveTo(X(d),Tp);x.lineTo(X(d),H-B);x.stroke();x.fillStyle='#9aa49c';x.fillText((d/1000).toFixed(ks<1000?1:0)+' km',X(d),H-5)}
+  if(RL.length){x.strokeStyle='#7fb4ff';x.lineWidth=1.6;x.beginPath();RL.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke()}
+  if(T.length){x.strokeStyle='#27e03d';x.lineWidth=2.4;x.beginPath();T.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();const P=T[T.length-1];x.fillStyle='#fff';x.beginPath();x.arc(X(P[0]),Y(P[1]),4.5,0,7);x.fill()}
+  else{x.fillStyle='#9aa49c';x.textAlign='center';x.font='600 13px system-ui';x.fillText(R?'In attesa della partenza: il riferimento è pronto':'In attesa della partenza della vettura',W/2,H/2)}
+  $('#spdRefN').textContent=BS.ref?(BS.ref.pts?BS.ref.name||'':BS.ref.busy?'scarico…':'non nel cloud: uso la diretta'):'';
+  if(BS.cur!=null){x.strokeStyle='#f1f4f0';x.lineWidth=1;x.beginPath();x.moveTo(BS.cur,Tp);x.lineTo(BS.cur,H-B);x.stroke()}}
+const nearV=(A,d)=>{if(!A.length)return null;let lo=0,hi=A.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(A[m][0]<d)lo=m;else hi=m}const a=A[lo],b=A[hi];if(d<=a[0])return a[1];if(d>=b[0])return b[1];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0]||1)};
+function boxSpdCursor(e){const A=BS.ax;if(!A)return;const cv=$('#spdBox'),rc=cv.getBoundingClientRect(),px=Math.max(A.L,Math.min(A.W-A.Rr,e.clientX-rc.left));BS.cur=px;
+  const d=(px-A.L)/(A.W-A.L-A.Rr)*A.D,T=BS.trace,R=BS.ref&&BS.ref.pts?BS.ref.pts.map(p=>[p.d,p.v]):T.filter(p=>p[2]!=null).map(p=>[p[0],p[2]]);
+  const v=T.length&&d<=T[T.length-1][0]+5?nearV(T,d):null,rv=nearV(R,d),c=$('#spdCur');
+  c.innerHTML=`<b>km ${(d/1000).toFixed(2)}</b><span style="color:var(--acc)">attuale ${v!=null?Math.round(v)+' km/h':'–'}</span><span style="color:var(--blue)">riferimento ${rv!=null?Math.round(rv)+' km/h':'–'}</span>${v!=null&&rv!=null?`<span class="${v>=rv?'fast':'slow'}">${v>=rv?'+':'−'}${Math.abs(Math.round(v-rv))} km/h</span>`:''}`;
+  c.classList.remove('hide');c.style.left=(px>A.W/2?Math.max(0,px-c.offsetWidth-10):px+10)+'px';drawBoxSpd()}
 /* ---------- grafica ---------- */
 function ggDraw(cv,trail,gl,gt){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const cx=W/2,cy=H/2,R=Math.min(W,H)/2-14,sc=R/1.5;
@@ -640,7 +672,7 @@ function boxConnect(){if(B.mq){B.mq.close();B.mq=null;$('#bConn').textContent='C
   B.mq=new MQ(ls('broker','')||DEF_BROKER,(k,a,b)=>{if(k==='state')setChip('#bSt',a==='on'?'Collegato':'Riconnessione…',a==='on'?'ok':'warn');if(k==='msg')boxMsg(b)});B.mq.sub(topic(code));$('#bConn').textContent='Scollega'}
 function boxMsg(s){let m;try{m=JSON.parse(s)}catch(e){return}B.last={...m,rx:Date.now()};
   if(m.la!=null){const p=B.trail[B.trail.length-1];if(!p||p[0]!==m.la||p[1]!==m.lo){B.trail.push([m.la,m.lo,m.v||0]);if(B.trail.length>6000)B.trail.shift()}}
-  tpRemote(B.last);B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
+  boxSpdMsg(m);tpRemote(B.last);B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
 function boxView(){const m=B.last;if(!m)return;{const e=$('#bDelta');if(m.dt!=null){e.textContent=(m.dt>0?'+':m.dt<0?'−':'±')+Math.abs(m.dt).toFixed(2);e.className=m.dt<0?'fast':'slow'}else{e.textContent='–';e.className=''}$('#bRef').textContent=m.rf?`${m.rf}${m.rv!=null?' · rif. '+m.rv+' km/h qui':''}`:'nessun riferimento'}
   $('#bSpd').innerHTML=(m.v!=null?Math.round(m.v):'–')+'<small>km/h</small>';
   const el=m.rec&&m.el!=null?m.el+(Date.now()-m.rx)/1000-(m.lc!=null?m.lc:0):null;$('#bTmr').textContent=el!=null?tfmt(el):'ferma';
@@ -675,7 +707,7 @@ S.view=ls('view','dash');
 function setView(v){S.view=v;lsSet('view',v);const d=v==='dash';document.body.classList.toggle('cockpit',d);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
   ['#carDash','#boxDash'].forEach(k=>$(k).classList.toggle('hide',!d));['#carSet','#boxSet'].forEach(k=>$(k).classList.toggle('hide',d));
   if(d)setTimeout(redrawAll,30);window.scrollTo(0,0)}
-function redrawAll(){try{drawSpd()}catch(e){}try{tpDraw()}catch(e){}try{if(S.mode==='box')drawMap()}catch(e){}try{ggDraw($('#ggCar'),ggTrail,S.gl||0,S.gt||0)}catch(e){}}
+function redrawAll(){try{drawBoxSpd()}catch(e){}try{tpDraw()}catch(e){}try{if(S.mode==='box')drawMap()}catch(e){}try{ggDraw($('#ggCar'),ggTrail,S.gl||0,S.gt||0)}catch(e){}}
 function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');tpSlots(m);setView(S.view);if(m==='box')setTimeout(drawMap,50)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mode)setMode(b.dataset.mode);
@@ -695,7 +727,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='tpScan')tpScan();else if(b.id==='tpSim')tpSimToggle();
   else if(b.dataset.tpw){TP.win=b.dataset.tpw;lsSet('tpWin',TP.win);document.querySelectorAll('[data-tpw]').forEach(x=>x.setAttribute('aria-pressed',x===b));tpDraw()}
   else if(b.id==='bSync')sbSync();
-  else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];drawMap()}});
+  else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
 $('#bTiles').addEventListener('change',drawMap);
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
@@ -713,7 +745,7 @@ document.addEventListener('change',e=>{const t=e.target;
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
 S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
-tpInit();setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
+tpInit();{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
