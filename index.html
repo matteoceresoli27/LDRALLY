@@ -72,17 +72,105 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;min-height:36px;
 .tpt.ok .tps{color:var(--acc)}.tpt.warn{background:#1d170a}.tpt.warn .tps{color:var(--amb)}.tpt.bad{background:#2a0d10}.tpt.bad .tps{color:#ff8a8f;font-weight:800}.tpt.old b{color:var(--mut)}
 .tpc{position:relative;height:230px;background:var(--bg);border:1px solid var(--line);border-radius:4px;touch-action:pan-y}.tpc canvas{position:absolute;inset:0;width:100%;height:100%}
 .tpcur{position:absolute;top:6px;background:#0f1210ee;border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:600 12px var(--fn);display:flex;flex-direction:column;gap:2px;pointer-events:none;white-space:nowrap}
+
+/* ===== cruscotto a pagina unica: tutto nello schermo, niente scorrimento ===== */
+.ver{font:600 12px var(--fn);color:var(--mut);letter-spacing:0;text-transform:none}
+.setv{display:flex;flex-direction:column;gap:10px;padding-top:10px}
+.btn.sm{min-height:30px;padding:3px 10px;font-size:12px}
+.seg.sm button{min-height:26px;padding:2px 8px;font-size:12px}
+body.cockpit{overflow:hidden}
+body.cockpit .wrap{max-width:none;height:100dvh;padding:6px 8px;gap:6px;display:flex;flex-direction:column}
+body.cockpit header{padding-bottom:4px;gap:8px;flex-wrap:nowrap}
+body.cockpit header img{height:24px}body.cockpit h1{font-size:18px}
+body.cockpit header .seg button{min-height:30px;padding:4px 10px;font-size:13px}
+body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
+.cock{flex:1;min-height:0;display:grid;gap:6px;width:100%}
+.cock>*{min-height:0;min-width:0}
+.tile{background:var(--s1);border:1px solid var(--line);border-radius:6px;padding:6px;position:relative;overflow:hidden}
+.a-st{grid-area:st;overflow:hidden}.a-st .chips{flex-wrap:nowrap;overflow:hidden;align-items:center}.a-st .chip{white-space:nowrap;font-size:11px;padding:2px 6px}
+.a-main{grid-area:main;container-type:size;display:flex;align-items:center;justify-content:space-around;gap:6px;padding:4px 8px}
+.a-main .spd{font-size:min(62cqh,23cqw);line-height:.9}.a-main .spd small{font-size:max(11px,9cqh)}
+.a-main .mcol{display:flex;flex-direction:column;align-items:center;gap:2px}
+.a-main .tmr{font-size:min(34cqh,14cqw)}.a-main .sub{font-size:max(11px,min(9cqh,4cqw));white-space:nowrap;overflow:hidden;max-width:48cqw;text-overflow:ellipsis}
+.a-main .mbtn{display:flex;gap:6px}.a-main .btn{min-height:min(30cqh,48px);padding:2px 12px;font-size:max(12px,min(12cqh,16px))}.a-main .btn.rec{min-width:0}
+.a-delta{grid-area:delta;container-type:size;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+.a-delta .dbox{padding:4px 8px;justify-content:center;overflow:hidden}.a-delta .dbox b{font-size:min(48cqh,9cqw)}
+.a-delta .lbl,.a-delta .sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a-delta.one{grid-template-columns:1fr!important}.a-delta.one .dbox b{font-size:min(50cqh,22cqw)}
+.a-delta .dbox:first-child{grid-column:auto!important}
+.a-spd{grid-area:spd;padding:0}.a-spd .spdc{height:100%;border:0}
+.leg.ov{position:absolute;top:3px;right:6px;gap:8px;font-size:11px;pointer-events:none}
+.a-tp{grid-area:tp;container-type:size}.a-tp .tpg{height:100%;grid-template-rows:1fr 1fr;gap:6px}
+.a-tp .tpt{padding:3px 8px;justify-content:center;overflow:hidden;gap:0}
+.a-tp .tpt b{font-size:min(20cqh,11cqw)}.a-tp .tpt b small{font-size:11px}
+.a-tp .tpt .sub{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.a-tp .tpt .lbl{font-size:11px;line-height:1}
+.a-tpc{grid-area:tpc;display:flex;flex-direction:column;gap:4px;padding:4px}
+.tpbar{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;overflow:hidden}.tpbar .leg{gap:6px;font-size:11px;flex-wrap:nowrap}
+.a-tpc .tpc{flex:1;height:auto;min-height:0}
+.a-gg{grid-area:gg;display:flex;gap:6px;align-items:stretch;container-type:size}
+.a-gg .ggw{height:100%;aspect-ratio:1;max-width:60%;flex:0 0 auto}.a-gg .gg{height:100%;width:100%;max-height:none;border:0}
+.a-gg .gvals{flex:1;grid-template-columns:1fr 1fr;align-content:center;gap:4px}.a-gg .gvals div{padding:2px}.a-gg .gvals b{font-size:min(16cqh,8cqw)}.a-gg .gvals span{font-size:10px}
+.a-laps{grid-area:laps;display:flex;flex-direction:column;gap:4px}
+.lh{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.a-laps .laps{flex:1;overflow:hidden;font-size:15px;gap:3px}.a-laps .laps div{padding:2px 8px}
+.a-map{grid-area:map;height:auto!important}
+/* telefono in verticale */
+#carDash{grid-template-columns:1fr 1fr;grid-template-rows:auto 1.15fr .62fr 1.2fr 1.15fr 1fr .95fr;
+  grid-template-areas:"st st" "main main" "delta delta" "spd spd" "tp tp" "tpc tpc" "gg laps"}
+/* telefono in orizzontale o schermo largo */
+@media (orientation:landscape){
+  #carDash{grid-template-columns:1.05fr 1.25fr 1fr;grid-template-rows:auto 1.1fr .8fr 1fr;
+    grid-template-areas:"st st st" "main spd tp" "delta tpc tp" "laps tpc gg"}
+  #carDash .a-delta .dbox{padding:3px 6px}
+}
+/* assistenza */
+#boxDash{grid-template-columns:1fr 1fr;grid-template-rows:auto 1.6fr .8fr .55fr 1.1fr 1fr .9fr;
+  grid-template-areas:"st st" "map map" "main main" "delta delta" "tp tp" "tpc tpc" "gg laps"}
+@media (orientation:landscape){
+  #boxDash{grid-template-columns:1.45fr 1fr 1fr;grid-template-rows:auto .9fr .55fr 1.15fr 1fr;
+    grid-template-areas:"st st st" "map main tp" "map delta tp" "map tpc gg" "map tpc laps"}
+}
+.tph{display:flex;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden}
+.a-st .chips{flex-wrap:wrap!important;gap:3px}.a-st .chip{font-size:10px!important;max-width:48vw;overflow:hidden;text-overflow:ellipsis}
+@media (orientation:portrait){#carDash{grid-template-rows:auto .9fr .5fr .95fr 1fr 1.15fr .8fr}}
+.a-delta .dbox{gap:0}.a-delta .dbox b{white-space:nowrap;overflow:hidden;line-height:1;font-size:min(40cqh,8cqw)}.a-delta .sub{font-size:10px;line-height:1.1}.a-delta .lbl{line-height:1.1}
+.a-gg .gvals div{display:flex;flex-direction:column;justify-content:center;line-height:1}.a-gg .gvals span{font-size:9px}
+.a-st .chip{max-width:24vw}
+@media (orientation:landscape){body.cockpit header img{height:18px}body.cockpit h1{font-size:15px}body.cockpit header{padding-bottom:2px}
+  body.cockpit header .seg button{min-height:24px;padding:2px 8px;font-size:12px}body.cockpit .wrap{gap:4px;padding:4px 6px}
+  .a-st .chips{flex-wrap:nowrap!important}.a-st .chip{max-width:15vw}.a-main .btn{min-height:min(28cqh,44px)}}
+.a-gg .gvals b{font-size:min(13cqh,6.5cqw)!important}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:var(--ink);padding:10px 18px;font-weight:700;border-radius:4px;z-index:9}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span></h1>
-  <div class="seg" role="group" aria-label="Modalità"><button type="button" data-mode="car" aria-pressed="true">Vettura</button><button type="button" data-mode="box" aria-pressed="false">Assistenza</button></div></header>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v9</small></h1>
+  <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
-<section id="car" class="wrap" style="padding:0">
-  <div class="chips"><span class="chip" id="stGps">GPS spento</span><span class="chip" id="stImu">Sensori spenti</span><span class="chip" id="stAl">Assi non allineati</span><span class="chip" id="stLive">Live spento</span><span class="chip" id="stCloud">Cloud</span><span class="chip" id="stPs">Nessuna prova</span></div>
+<section id="car">
+<div class="cock" id="carDash">
+  <div class="a-st"><div class="chips"><span class="chip" id="stGps">GPS spento</span><span class="chip" id="stImu">Sensori spenti</span><span class="chip" id="stAl">Assi non allineati</span><span class="chip" id="stLive">Live spento</span><span class="chip" id="stCloud">Cloud</span><span class="chip" id="stPs">Nessuna prova</span><span class="chip" id="stTp">Pressioni spente</span></div></div>
+  <div class="a-main tile"><div class="spd" id="vSpd">0<small>km/h</small></div>
+    <div class="mcol"><div class="tmr" id="vTmr">0:00.0</div><div class="sub" id="vSub">—</div>
+      <div class="mbtn"><button class="btn pri" type="button" id="bStart">Avvia sensori</button><button class="btn rec" type="button" id="bRec">● REC</button></div></div></div>
+  <div class="a-delta dgrid">
+    <div class="dbox"><span class="lbl">Delta</span><b id="vDelta">–</b><span class="sub" id="vRefName">nessun riferimento</span></div>
+      <div class="dbox"><span class="lbl">Rif. qui</span><b id="vRefV">–</b><span class="sub" id="vRefDv"></span></div>
+      <div class="dbox"><span class="lbl">Ultima curva</span><b id="vCorner">–</b><span class="sub" id="vCornerD"></span></div>
+  </div>
+  <div class="a-spd tile"><div class="spdc"><canvas id="spdC"></canvas></div><div class="leg ov"><span><i style="background:var(--acc)"></i>ora</span><span><i style="background:var(--blue)"></i>rif.</span></div></div>
+  <div class="a-tp" id="slotTpA"><div class="tpg" id="tpTiles"></div></div>
+  <div class="a-tpc tile" id="slotTpB"><div class="tpbar"><div class="seg sm" id="tpWin"><button type="button" data-tpw="120" aria-pressed="false">2′</button><button type="button" data-tpw="600" aria-pressed="true">10′</button><button type="button" data-tpw="3600" aria-pressed="false">1 h</button><button type="button" data-tpw="rec" aria-pressed="false">Sess.</button></div><div class="leg"><span><i style="background:#27e03d"></i>AS</span><span><i style="background:#7fb4ff"></i>AD</span><span><i style="background:#f3b23b"></i>PS</span><span><i style="background:#ff6bd5"></i>PD</span></div></div>
+    <div class="tpc"><canvas id="tpC"></canvas><div class="tpcur hide" id="tpCur"></div></div></div>
+  <div class="a-gg tile"><div class="ggw"><div class="gg"><canvas id="ggCar"></canvas></div></div>
+    <div class="gvals"><div><b id="gL">0.00</b><span>long.</span></div><div><b id="gT">0.00</b><span>lat.</span></div><div><b id="gBr">0.00</b><span>max fren.</span></div><div><b id="gLa">0.00</b><span>max lat.</span></div></div></div>
+  <div class="a-laps tile"><div class="lh"><b>Giri / tempi</b><span class="sub" id="vDist">0.00 km</span></div><div class="laps" id="vLaps"></div></div>
+</div>
+<div class="setv hide" id="carSet">
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Questo dispositivo è</b>
+    <div class="seg" role="group" aria-label="Modalità"><button type="button" data-mode="car" aria-pressed="true">In vettura</button><button type="button" data-mode="box" aria-pressed="false">In assistenza</button></div></div></div>
   <div class="card setup">
     <div class="row">
       <div class="field"><label for="sName">Prova / sessione</label><input id="sName" placeholder="Es. PS3 Passo Nero"></div>
@@ -90,38 +178,19 @@ body.drive .setup{display:none}
       <div class="field" style="flex:0 1 200px"><span class="lbl">Cronometro</span><div class="seg"><button type="button" data-tm="ps" aria-pressed="true">PS</button><button type="button" data-tm="laps" aria-pressed="false">Giri</button></div></div>
     </div>
     <div class="row">
-      <button class="btn pri" type="button" id="bStart">Avvia sensori</button>
       <div class="field" style="flex:1 1 260px"><label for="mount">Supporto telefono</label><select id="mount">
         <option value="port">Verticale, schermo verso il pilota</option><option value="landL">Orizzontale, parte alta a sinistra</option><option value="landR">Orizzontale, parte alta a destra</option><option value="flat">Appoggiato piatto, parte alta verso il muso</option><option value="auto">Altro: allineamento automatico guidando</option></select></div>
       <button class="btn" type="button" id="bCal">Calibra (vettura ferma)</button>
       <button class="btn" type="button" id="bFin">Imposta traguardo qui</button>
-      <button class="btn" type="button" id="bDrive">Solo cruscotto</button>
     </div>
     <div class="note" id="finInfo"></div>
   </div>
-  <div class="dash">
-    <div class="big"><div class="spd" id="vSpd">0<small>km/h</small></div><div class="tmr" id="vTmr">0:00.0</div><div class="sub" id="vSub">—</div>
-      <div class="row" style="justify-content:center;margin-top:8px"><button class="btn rec" type="button" id="bRec">● REC</button></div></div>
-    <div class="card" style="padding:8px"><div class="gg"><canvas id="ggCar"></canvas></div>
-      <div class="gvals"><div><b id="gL">0.00</b><span>long. g</span></div><div><b id="gT">0.00</b><span>lat. g</span></div><div><b id="gBr">0.00</b><span>max frenata</span></div><div><b id="gLa">0.00</b><span>max laterale</span></div></div></div>
-  </div>
-  <div class="card" id="refCard">
-    <div class="dgrid"><div class="dbox"><span class="lbl">Delta sul riferimento</span><b id="vDelta">–</b><span class="sub" id="vRefName">nessun riferimento</span></div>
-      <div class="dbox"><span class="lbl">Riferimento in questo punto</span><b id="vRefV">–</b><span class="sub" id="vRefDv"></span></div>
-      <div class="dbox"><span class="lbl">Ultima curva (velocità minima)</span><b id="vCorner">–</b><span class="sub" id="vCornerD"></span></div></div>
-    <div class="spdc"><canvas id="spdC"></canvas></div>
-    <div class="leg"><span><i style="background:var(--acc)"></i>ora</span><span><i style="background:var(--blue)"></i>riferimento</span></div>
+  <div class="card" id="refCard"><b>Riferimento e curve</b>
     <div class="row setup"><div class="field" style="flex:1 1 280px"><label for="refSel">Riferimento</label><select id="refSel"><option value="">Nessuno</option></select></div>
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="refAuto" style="width:22px;min-height:22px"> Miglior passaggio della prova in automatico</label></div>
     <div class="list" id="vCorners"></div></div>
-  <div class="card" id="tpCard">
-    <div class="row" style="justify-content:space-between;align-items:center"><b>Pressioni pneumatici</b><span class="chip" id="stTp">Sensori pressione spenti</span></div>
-    <div class="tpg" id="tpTiles"></div>
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div class="seg" id="tpWin"><button type="button" data-tpw="120" aria-pressed="false">2 min</button><button type="button" data-tpw="600" aria-pressed="true">10 min</button><button type="button" data-tpw="3600" aria-pressed="false">1 ora</button><button type="button" data-tpw="rec" aria-pressed="false">Sessione</button></div>
-      <div class="leg"><span><i style="background:#27e03d"></i>AS</span><span><i style="background:#7fb4ff"></i>AD</span><span><i style="background:#f3b23b"></i>PS</span><span><i style="background:#ff6bd5"></i>PD</span></div></div>
-    <div class="tpc"><canvas id="tpC"></canvas><div class="tpcur hide" id="tpCur"></div></div>
-    <details class="setup"><summary>Sensori, obiettivi e allarmi</summary>
+  <div class="card" id="tpCard"><b>Pressioni pneumatici</b>
+    <details open><summary>Sensori, obiettivi e allarmi</summary>
       <div class="row"><button class="btn pri" type="button" id="tpScan">Cerca sensori Bluetooth</button><button class="btn" type="button" id="tpSim">Simula 4 sensori</button>
         <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="tpAll" style="width:22px;min-height:22px"> Mostra anche i dispositivi sconosciuti</label></div>
       <div class="row">
@@ -134,7 +203,6 @@ body.drive .setup{display:none}
       <div class="note w" id="tpFlag">Su Chrome per Android la ricerca dei sensori richiede una sola impostazione: apri <b>chrome://flags</b>, cerca <b>Experimental Web Platform features</b>, mettilo su <b>Enabled</b> e riavvia Chrome. Concedi poi a Chrome i permessi Posizione e Dispositivi nelle vicinanze.</div>
     </details>
   </div>
-  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Giri / tempi</b><span class="sub" id="vDist">0.00 km</span></div><div class="laps" id="vLaps"></div></div>
   <div class="card setup"><div class="row" style="justify-content:space-between;align-items:center"><b>Prove speciali · coordinate</b>
       <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="autoOn" style="width:22px;min-height:22px"> Partenza e arrivo automatici</label></div>
     <div class="list" id="stList"></div>
@@ -155,25 +223,31 @@ body.drive .setup{display:none}
     <div class="field"><label for="lBroker">Server</label><input id="lBroker"></div>
     <div class="note">In assistenza aprite R4 Live, scegliete "Assistenza" e inserite lo stesso codice. I dati passano da un server MQTT pubblico: chi conosce il codice può vederli, quindi usate un codice lungo e non banale.</div>
   </details>
+</div>
 </section>
 
+
 <!-- ===================== ASSISTENZA ===================== -->
-<section id="box" class="wrap hide" style="padding:0">
-  <div class="card"><div class="row"><div class="field"><label for="bCode">Codice squadra</label><input id="bCode" autocomplete="off"></div>
+<section id="box" class="hide">
+<div class="cock bx" id="boxDash">
+  <div class="a-st"><div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span><button class="btn sm" type="button" id="bClr">Pulisci traccia</button></div></div>
+  <div class="a-map map" id="mapBox"><canvas id="map"></canvas><span class="attr" id="attr">© OpenStreetMap</span></div>
+  <div class="a-main tile"><div class="spd" id="bSpd">–<small>km/h</small></div><div class="mcol"><div class="tmr" id="bTmr">–</div></div></div>
+  <div class="a-delta dgrid one"><div class="dbox"><span class="lbl">Delta sul riferimento</span><b id="bDelta">–</b><span class="sub" id="bRef">nessun riferimento</span></div></div>
+  <div class="a-tp" id="bslotTpA"></div>
+  <div class="a-tpc tile" id="bslotTpB"></div>
+  <div class="a-gg tile"><div class="ggw"><div class="gg"><canvas id="ggBox"></canvas></div></div>
+    <div class="gvals"><div><b id="bgL">–</b><span>long.</span></div><div><b id="bgT">–</b><span>lat.</span></div><div><b id="bVm">–</b><span>v max</span></div><div><b id="bDs">–</b><span>km</span></div></div></div>
+  <div class="a-laps tile"><div class="lh"><b>Giri / tempi</b></div><div class="laps" id="bLaps"></div></div>
+</div>
+<div class="setv hide" id="boxSet">
+  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Questo dispositivo è</b>
+    <div class="seg" role="group" aria-label="Modalità"><button type="button" data-mode="car" aria-pressed="true">In vettura</button><button type="button" data-mode="box" aria-pressed="false">In assistenza</button></div></div></div>
+  <div class="card"><b>Assistenza</b><div class="row"><div class="field"><label for="bCode">Codice squadra</label><input id="bCode" autocomplete="off"></div>
     <button class="btn pri" type="button" id="bConn">Collega</button>
     <label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="bTiles" style="width:22px;min-height:22px" checked> Mappa di sfondo</label></div>
-    <div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span></div></div>
-  <div class="dash">
-    <div class="map" id="mapBox"><canvas id="map"></canvas><span class="attr" id="attr">© OpenStreetMap</span></div>
-    <div style="display:flex;flex-direction:column;gap:10px">
-      <div class="big" style="min-height:120px"><div class="spd" id="bSpd" style="font-size:clamp(56px,14vw,110px)">–<small>km/h</small></div><div class="tmr" id="bTmr" style="font-size:clamp(32px,8vw,54px)">–</div></div>
-      <div class="card" style="padding:8px"><div class="gg" style="max-height:260px"><canvas id="ggBox"></canvas></div>
-        <div class="gvals"><div><b id="bgL">–</b><span>long. g</span></div><div><b id="bgT">–</b><span>lat. g</span></div><div><b id="bVm">–</b><span>v max</span></div><div><b id="bDs">–</b><span>km</span></div></div></div>
-      <div class="card"><div class="dbox" style="border:0;padding:0"><span class="lbl">Delta sul riferimento</span><b id="bDelta">–</b><span class="sub" id="bRef">nessun riferimento</span></div></div>
-      <div class="card"><b>Giri / tempi</b><div class="laps" id="bLaps"></div></div>
-      <button class="btn" type="button" id="bClr">Pulisci traccia</button>
-    </div>
-  </div>
+    <div class="note">Inserite lo stesso codice squadra della vettura e premete Collega, poi tornate al Cruscotto.</div></div>
+</div>
 </section>
 </div>
 <div class="toast hide" id="toast"></div>
@@ -252,7 +326,7 @@ function onGps(p){const c=p.coords,t=p.timestamp/1000;let v=c.speed;const pr=S.p
   lapCheck(oldFix);liveRef();}
 function setChip(id,t,c){const e=$(id);e.textContent=t;e.className='chip '+(c||'')}
 async function startSensors(){
-  if(S.sens)return;S.sens=true;$('#bStart').textContent='Sensori attivi';$('#bStart').disabled=true;
+  if(S.sens)return;S.sens=true;$('#bStart').textContent='Sensori attivi';$('#bStart').disabled=true;$('#bStart').classList.add('hide');
   if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}
   window.addEventListener('devicemotion',onMotion);
   if(navigator.geolocation)S.watch=navigator.geolocation.watchPosition(onGps,e=>setChip('#stGps','GPS: '+(e.code===1?'permesso negato':'non disponibile'),'bad'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
@@ -410,7 +484,7 @@ function refUI(){$('#vRefName').textContent=S.ref?`${S.ref.name} · P${S.ref.pas
 function liveUI(){const d=S.delta,b=$('#vDelta');if(S.rec&&d!=null){b.textContent=(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(2);b.className=d<0?'fast':d>0?'slow':''}else{b.textContent='–';b.className=''}
   const g=S.gps,v=g?g.v*3.6:null;$('#vRefV').textContent=S.rec&&S.refV!=null?Math.round(S.refV)+' km/h':'–';$('#vRefDv').textContent=S.rec&&S.refV!=null&&v!=null?`ora ${Math.round(v)} (${v-S.refV>=0?'+':''}${Math.round(v-S.refV)})`:'';
   drawSpd()}
-function drawSpd(){const cv=$('#spdC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+function drawSpd(){const cv=$('#spdC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const T=S.trace||[],R0=S.ref;
   const D=Math.max(R0?R0.D:0,T.length?T[T.length-1][0]:0,300),vm=Math.max(60,...(R0?R0.pts.map(p=>p.v):[0]),...T.map(p=>p[1]))*1.08;
   const X=d=>32+d/D*(W-40),Y=v=>8+(1-v/vm)*(H-26);x.strokeStyle='#283029';x.fillStyle='#9aa49c';x.font='11px monospace';x.lineWidth=1;
@@ -476,11 +550,11 @@ function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:
   tpTiles();tpDraw();tpListLater();pubNow()}
 function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;r.tp=TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c])}
 function tpState(w){const L=TP.last[w];if(!L)return{cls:'',t:'nessun dato'};const cf=tpCfg(),tg=w<2?cf.tf:cf.tr,age=(Date.now()-L.ms)/1000;
-  if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>120)return{cls:'old',t:`dato vecchio ${Math.round(age/60)} min`};
+  if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>120)return{cls:'old',t:'dato vecchio'};
   if(isNaN(tg))return{cls:'',t:''};const d=L.b-tg,a=Math.abs(d);return{cls:a<=cf.tol?'ok':a<=2*cf.tol?'warn':'bad',t:(d>=0?'+':'−')+Math.abs(d).toFixed(2)+' su '+tg.toFixed(2)}}
 function tpTileHtml(w,L,st){const age=L?Math.round((Date.now()-L.ms)/1000):null;
-  return `<div class="tpt ${st.cls}" style="border-left-color:${TPC[w]}"><span class="lbl">${TPW[w]}</span><b>${L?L.b.toFixed(2):'–.––'}<small> bar</small></b>
-    <span class="sub">${L&&L.c!=null?Math.round(L.c)+' °C · ':''}${age!=null?(age<60?age+' s fa':Math.round(age/60)+' min fa'):''}${L&&L.iv?' · ogni '+(L.iv<10?L.iv.toFixed(1):L.iv.toFixed(0))+' s':''}</span><span class="sub tps">${st.t}</span></div>`}
+  return `<div class="tpt ${st.cls}" style="border-left-color:${TPC[w]}"><span class="lbl tph"><span>${TPW[w]}</span><span>${L&&L.c!=null?Math.round(L.c)+' °C':''}${age!=null&&age>=10?' · '+(age<60?age+' s fa':Math.round(age/60)+' min fa'):''}</span></span><b>${L?L.b.toFixed(2):'–.––'}<small> bar</small></b>
+    <span class="sub tps">${st.t||'&nbsp;'}</span></div>`}
 function tpTiles(){$('#tpTiles').innerHTML=[0,1,2,3].map(w=>tpTileHtml(w,TP.last[w],tpState(w))).join('');
   const n=TP.last.filter(Boolean).length;if(TP.scan||TP.sim)setChip('#stTp',n?`${n}/4 ruote · ${TP.sim?'simulazione':'in ascolto'}`:'In ascolto: nessun sensore abbinato',n===4?'ok':'warn')}
 function tpListLater(){clearTimeout(TP.lt);TP.lt=setTimeout(tpList,400)}
@@ -510,12 +584,12 @@ function tpSeries(){const win=TP.win,now=Date.now();let t0,t1=now,rec=null;
   // il valore precedente all'inizio finestra tiene la linea continua
   [0,1,2,3].forEach(w=>{let p=null;for(const x of TP.hist){if(x.w!==w)continue;if(x.ms<t0)p=x;else break}if(p)pts[w].unshift({...p,ms:t0,carry:true})});
   return{t0,t1,pts}}
-function tpDraw(){const cv=$('#tpC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+function tpDraw(){const cv=$('#tpC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const {t0,t1,pts}=tpSeries(),cf=tpCfg();TP.view={t0,t1,pts};
   const all=pts.flat().map(p=>p.b).concat([cf.tf,cf.tr].filter(v=>!isNaN(v)));let lo=all.length?Math.min(...all):1.6,hi=all.length?Math.max(...all):2.2;
   if(hi-lo<0.2){const m=(hi+lo)/2;lo=m-0.1;hi=m+0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
   const L=46,R=8,T=8,B=22,X=t=>L+(t-t0)/Math.max(1,t1-t0)*(W-L-R),Y=b=>T+(hi-b)/(hi-lo)*(H-T-B);TP.ax={X,Y,L,R,T,B,W,H,lo,hi};
-  const step=[0.01,0.02,0.05,0.1,0.2,0.5,1].find(s=>(hi-lo)/s<=7)||1;x.font='600 11px ui-monospace,monospace';x.textAlign='right';x.textBaseline='middle';
+  const nmax=Math.max(2,Math.min(7,Math.floor((H-T-B)/18))),step=[0.01,0.02,0.05,0.1,0.2,0.5,1].find(s=>(hi-lo)/s<=nmax)||1;x.font='600 11px ui-monospace,monospace';x.textAlign='right';x.textBaseline='middle';
   for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=Y(v);x.strokeStyle='#283029';x.lineWidth=1;x.beginPath();x.moveTo(L,y);x.lineTo(W-R,y);x.stroke();x.fillStyle='#9aa49c';x.fillText(v.toFixed(2),L-5,y)}
   const span=(t1-t0)/1000,ts=[5,10,15,30,60,120,300,600,900,1800,3600].find(s=>span/s<=6)||3600;x.textAlign='center';x.textBaseline='top';
   for(let s=Math.ceil(0/ts)*ts;s<=span;s+=ts){const xx=X(t0+s*1000);x.strokeStyle='#1c221d';x.beginPath();x.moveTo(xx,T);x.lineTo(xx,H-B);x.stroke();
@@ -541,7 +615,7 @@ function tpRemote(m){if(m.tg)TP.rc={tpTf:m.tg[0],tpTr:m.tg[1],tpTol:m.tg[2]};if(
   setChip('#stTp',`${TP.last.filter(Boolean).length}/4 ruote · dalla vettura`,'ok');if(ch){if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);if(!TP.saveT)TP.saveT=setTimeout(()=>{TP.saveT=null;lsSet('tpHist',TP.hist.slice(-6000))},5000);tpTiles();tpDraw()}}
 
 /* ---------- grafica ---------- */
-function ggDraw(cv,trail,gl,gt){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+function ggDraw(cv,trail,gl,gt){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const cx=W/2,cy=H/2,R=Math.min(W,H)/2-14,sc=R/1.5;
   x.strokeStyle='#283029';x.lineWidth=1;[0.5,1,1.5].forEach(g=>{x.beginPath();x.arc(cx,cy,g*sc,0,7);x.stroke()});x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.moveTo(cx,cy-R);x.lineTo(cx,cy+R);x.stroke();
   x.fillStyle='#9aa49c';x.font='11px monospace';x.fillText('1.0 g',cx+sc+3,cy-3);x.fillText('frenata',cx+4,cy+R-2);x.fillText('accel.',cx+4,cy-R+10);
@@ -579,7 +653,7 @@ setInterval(()=>{if(S.mode!=='box'||!B.last)return;const a=(Date.now()-B.last.rx
 // mappa: proiezione Web Mercator, tessere OpenStreetMap opzionali, traccia colorata per velocità
 const mx=(lon,z)=>(lon+180)/360*256*2**z,my=(lat,z)=>{const s=Math.sin(rad(lat));return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
 function spdCol(v,vmax){const k=Math.max(0,Math.min(1,v/(vmax||1)));return `hsl(${Math.round(k*120)},85%,50%)`}
-function drawMap(){const cv=$('#map'),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+function drawMap(){const cv=$('#map'),W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#0a0d0b';x.fillRect(0,0,W,H);const T=B.trail;if(!T.length){x.fillStyle='#9aa49c';x.font='14px system-ui';x.fillText('In attesa della posizione…',14,24);return}
   let la0=Infinity,la1=-Infinity,lo0=Infinity,lo1=-Infinity;T.forEach(p=>{la0=Math.min(la0,p[0]);la1=Math.max(la1,p[0]);lo0=Math.min(lo0,p[1]);lo1=Math.max(lo1,p[1])});
   let z=18;while(z>3&&(mx(lo1,z)-mx(lo0,z)>W-60||my(la0,z)-my(la1,z)>H-60))z--;
@@ -594,9 +668,18 @@ function drawMap(){const cv=$('#map'),W=cv.clientWidth,H=cv.clientHeight,dpr=dev
   const c=P(T[T.length-1][0],T[T.length-1][1]);x.fillStyle='#fff';x.beginPath();x.arc(c[0],c[1],8,0,7);x.fill();x.fillStyle='#e8141f';x.beginPath();x.arc(c[0],c[1],5,0,7);x.fill()}
 
 /* ---------- interfaccia ---------- */
-function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');{const c=$('#tpCard'),bx=$('#box .dash');if(c){if(m==='box')bx.after(c);else $('#refCard').after(c);setTimeout(tpDraw,50)}}if(m==='box')setTimeout(drawMap,50)}
+// pressioni: le stesse caselle e lo stesso grafico, spostati nel cruscotto della modalità attiva
+function tpSlots(m){const A=$(m==='box'?'#bslotTpA':'#slotTpA'),B=$(m==='box'?'#bslotTpB':'#slotTpB');const t=$('#tpTiles'),bar=document.querySelector('.tpbar'),c=$('.tpc');
+  if(t.parentNode!==A)A.appendChild(t);if(bar.parentNode!==B){B.appendChild(bar);B.appendChild(c)}const ch=$('#stTp');(m==='box'?$('#box .chips'):$('#car .chips')).appendChild(ch)}
+S.view=ls('view','dash');
+function setView(v){S.view=v;lsSet('view',v);const d=v==='dash';document.body.classList.toggle('cockpit',d);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
+  ['#carDash','#boxDash'].forEach(k=>$(k).classList.toggle('hide',!d));['#carSet','#boxSet'].forEach(k=>$(k).classList.toggle('hide',d));
+  if(d)setTimeout(redrawAll,30);window.scrollTo(0,0)}
+function redrawAll(){try{drawSpd()}catch(e){}try{tpDraw()}catch(e){}try{if(S.mode==='box')drawMap()}catch(e){}try{ggDraw($('#ggCar'),ggTrail,S.gl||0,S.gt||0)}catch(e){}}
+function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');tpSlots(m);setView(S.view);if(m==='box')setTimeout(drawMap,50)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mode)setMode(b.dataset.mode);
+  else if(b.dataset.view)setView(b.dataset.view);
   else if(b.dataset.tm){if(S.rec){toast('Ferma prima la registrazione');return}S.tm=b.dataset.tm;lsSet('tm',S.tm);document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm))}
   else if(b.dataset.dl)download(b.dataset.dl);
   else if(b.dataset.del){if(b.dataset.armed){delSess(+b.dataset.del).then(listSess)}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}}
@@ -626,12 +709,15 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='autoOn'){S.auto=t.checked;lsSet('auto',S.auto);if(!S.auto)S.armed=null;return}
   if(t.dataset.sf){const st=S.stages.find(x=>x.id===t.dataset.sg);if(!st)return;const k=t.dataset.sf;
     if(k==='name'||k==='n'){st[k]=t.value.trim();saveStages();return}
-    if(!t.value.trim()){st[k]=null;saveStages();return}const p=parseCoord(t.value);if(!p){t.classList.add('bad');toast('Coordinate non riconosciute');return}st[k]=p;saveStages()}});window.addEventListener('resize',()=>{drawMap();tpDraw()});
+    if(!t.value.trim()){st[k]=null;saveStages();return}const p=parseCoord(t.value);if(!p){t.classList.add('bad');toast('Coordinate non riconosciute');return}st[k]=p;saveStages()}});window.addEventListener('resize',()=>{drawMap();tpDraw()});if(window.ResizeObserver){const ro=new ResizeObserver(()=>{clearTimeout(ro.t);ro.t=setTimeout(redrawAll,60)});['#carDash','#boxDash'].forEach(k=>ro.observe($(k)))}
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
 S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
 tpInit();setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
+  // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;const go=()=>{if(S.rec){setTimeout(go,5000);return}location.reload()};go()})}
 window.__TP=TP;window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
 </script>
