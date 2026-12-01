@@ -77,6 +77,7 @@ details summary{cursor:pointer;color:var(--acc);font-weight:700;min-height:36px;
 .ver{font:600 12px var(--fn);color:var(--mut);letter-spacing:0;text-transform:none}
 .setv{display:flex;flex-direction:column;gap:10px;padding-top:10px}
 .btn.sm{min-height:30px;padding:3px 10px;font-size:12px}
+#boxDash .a-st .chips{flex-wrap:wrap!important;gap:4px}#boxDash .a-st .chip{max-width:none!important;font-size:11px!important}#boxDash .a-st .btn{white-space:nowrap}
 .selsm{width:auto;max-width:42vw;min-height:28px;padding:2px 6px;font-size:12px}
 .seg.sm button{min-height:26px;padding:2px 8px;font-size:12px}
 body.cockpit{overflow:hidden}
@@ -146,7 +147,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v12</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v13</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -230,7 +231,7 @@ body.drive .setup{display:none}
 <!-- ===================== ASSISTENZA ===================== -->
 <section id="box" class="hide">
 <div class="cock bx" id="boxDash">
-  <div class="a-st"><div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span><span class="chip" id="bCarSt">Vettura: —</span><select id="bRefSel" class="selsm" aria-label="Riferimento della vettura"><option value="auto">Rif.: automatico</option><option value="">Rif.: nessuno</option></select><button class="btn sm pri" type="button" id="bRemote" disabled>Attiva diretta vettura</button><button class="btn sm" type="button" id="bClr">Pulisci traccia</button></div></div>
+  <div class="a-st"><div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span><span class="chip" id="bCarSt">Vettura: —</span><select id="bRefSel" class="selsm" aria-label="Riferimento della vettura"><option value="auto">Rif.: automatico</option><option value="">Rif.: nessuno</option></select><span class="chip" id="bSensSt">Sensori: —</span><button class="btn sm" type="button" id="bRSens" disabled>Avvia sensori</button><button class="btn sm" type="button" id="bRCal" disabled>Calibra</button><button class="btn sm pri" type="button" id="bRemote" disabled>Attiva diretta vettura</button><button class="btn sm" type="button" id="bClr">Pulisci traccia</button></div></div>
   <div class="a-map map" id="mapBox"><canvas id="map"></canvas><span class="attr" id="attr">© OpenStreetMap</span></div>
   <div class="a-main tile"><div class="spd" id="bSpd">–<small>km/h</small></div><div class="mcol"><div class="tmr" id="bTmr">–</div></div></div>
   <div class="a-delta dgrid one"><div class="dbox"><span class="lbl">Delta sul riferimento</span><b id="bDelta">–</b><span class="sub" id="bRef">nessun riferimento</span></div></div>
@@ -292,7 +293,7 @@ class MQ{
   pub(t,s,ret){if(!this.ok)return false;this.send(this.pkt(ret?0x31:0x30,mstr(t),enc(s)));return true}
 }
 const DEF_BROKER='wss://broker.hivemq.com:8884/mqtt';
-const tbase=code=>'r4live/'+code.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');const topic=code=>tbase(code)+'/car',topicCmd=code=>tbase(code)+'/cmd',topicHb=code=>tbase(code)+'/hb',topicRef=code=>tbase(code)+'/ref';
+const tbase=code=>'r4live/'+code.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');const topic=code=>tbase(code)+'/car',topicCmd=code=>tbase(code)+'/cmd',topicHb=code=>tbase(code)+'/hb',topicRef=code=>tbase(code)+'/ref',topicSens=code=>tbase(code)+'/sens';
 
 /* ---------- stato ---------- */
 const S={mode:ls('mode','car'),tm:ls('tm','ps'),cal:ls('cal',null),theta:ls('theta',null),latSign:ls('latSign',1),fin:ls('fin',null),
@@ -332,8 +333,14 @@ async function startSensors(){
   window.addEventListener('devicemotion',onMotion);
   if(navigator.geolocation)S.watch=navigator.geolocation.watchPosition(onGps,e=>setChip('#stGps','GPS: '+(e.code===1?'permesso negato':'non disponibile'),'bad'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
   else setChip('#stGps','GPS non disponibile','bad');
-  wake();clearInterval(S.hzT);S.hzT=setInterval(()=>{const n=S.mcount||0;S.mcount=0;if(n)setChip('#stImu',`Accelerometro ${n} Hz`,n>=20?'ok':'warn');else setChip('#stImu','Accelerometro bloccato: Chrome → lucchetto → Impostazioni sito → Sensori di movimento → Consenti','bad')},1000);
-  if(S.cal){applyMount();if(S.theta!=null){S.alOk=true;setChip('#stAl',S.mount==='auto'?'Assi allineati (salvati)':'Assi dal supporto','ok')}}else toast('Scegli il supporto e, a vettura ferma, premi "Calibra"')}
+  wake();clearInterval(S.hzT);S.hzT=setInterval(()=>{const n=S.mcount||0;S.mcount=0;S.hzLast=n;if(n)setChip('#stImu',`Accelerometro ${n} Hz`,n>=20?'ok':'warn');else setChip('#stImu','Accelerometro bloccato: Chrome → lucchetto → Impostazioni sito → Sensori di movimento → Consenti','bad')},1000);
+  if(S.cal){setTimeout(hbNow,300);applyMount();if(S.theta!=null){S.alOk=true;setChip('#stAl',S.mount==='auto'?'Assi allineati (salvati)':'Assi dal supporto','ok')}}else toast('Scegli il supporto e, a vettura ferma, premi "Calibra"')}
+function stopSensors(){if(!S.sens)return;if(S.rec){toast('Registrazione in corso: sensori lasciati attivi');return}S.sens=false;window.removeEventListener('devicemotion',onMotion);
+  if(S.watch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(S.watch);S.watch=null;clearInterval(S.hzT);S.imuSeen=false;S.gps=null;
+  try{S.wake&&S.wake.release()}catch(e){}S.wake=null;const b=$('#bStart');b.textContent='Avvia sensori';b.disabled=false;b.classList.remove('hide');
+  setChip('#stGps','GPS spento');setChip('#stImu','Sensori spenti');hbNow()}
+// all'apertura: se i permessi sono già stati dati, i sensori partono da soli
+async function autoStart(){if(S.mode!=='car'||S.sens)return;try{const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted')startSensors()}catch(e){}}
 // assi dal tipo di supporto: avanti e destra nel sistema del telefono (x destra schermo, y alto schermo, z uscente dallo schermo)
 const MOUNTS={port:{f:[0,0,-1],r:[1,0,0]},landL:{f:[0,0,-1],r:[0,-1,0]},landR:{f:[0,0,-1],r:[0,1,0]},flat:{f:[0,1,0],r:[1,0,0]}};
 function applyMount(){const M=MOUNTS[S.mount],c=S.cal;if(!M||!c)return;const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -516,10 +523,12 @@ function linkStart(){const code=team();if(S.mode!=='car'||code.length<4){linkSto
   const url=($('#lBroker').value.trim()||ls('broker','')||DEF_BROKER);if(S.link&&S.linkCode===code&&S.linkUrl===url)return;linkStop();
   S.linkCode=code;S.linkUrl=url;S.topic=topic(code);
   S.link=new MQ(url,(k,a,b)=>{if(k==='state'){if(a==='on'){hbNow()}liveChip()}
-    if(k==='msg'&&(a===topicCmd(code)||a===topicRef(code))){let m;try{m=JSON.parse(b)}catch(e){return}if(m&&m.cmd==='ping'){hbNow();return}if(m&&m.cmd==='ref'){applyRemoteRef(m.v,m.by!=='car');return}if(m&&m.cmd==='live'&&typeof m.on==='boolean'&&m.on!==S.liveOn){setLive(m.on,true)}}});
-  S.link.sub(topicCmd(code));S.link.sub(topicRef(code));clearInterval(S.hbT);S.hbT=setInterval(hbNow,15000)}
+    if(k==='msg'&&(a===topicCmd(code)||a===topicRef(code)||a===topicSens(code))){let m;try{m=JSON.parse(b)}catch(e){return}if(m&&m.cmd==='ping'){hbNow();return}
+    if(m&&m.cmd==='sens'&&m.by!=='car'){if(m.on&&!S.sens){startSensors();toast('Sensori avviati dall\'assistenza')}else if(!m.on&&S.sens){stopSensors();toast('Sensori fermati dall\'assistenza')}setTimeout(hbNow,1500);return}
+    if(m&&m.cmd==='cal'&&Date.now()-(m.t||0)<60000){if(!S.sens)startSensors();setTimeout(()=>{calibrate();toast('Calibrazione richiesta dall\'assistenza: vettura ferma!')},S.sens?0:1500);setTimeout(hbNow,4000);return}if(m&&m.cmd==='ref'){applyRemoteRef(m.v,m.by!=='car');return}if(m&&m.cmd==='live'&&typeof m.on==='boolean'&&m.on!==S.liveOn){setLive(m.on,true)}}});
+  S.link.sub(topicCmd(code));S.link.sub(topicRef(code));S.link.sub(topicSens(code));clearInterval(S.hbT);S.hbT=setInterval(hbNow,15000)}
 function linkStop(){if(S.link){S.link.close();S.link=null}clearInterval(S.hbT);S.liveOn=false;liveChip()}
-function hbNow(){if(!S.link)return;const g=S.gps;S.link.pub(topicHb(S.linkCode),JSON.stringify({t:Date.now(),live:!!S.liveOn,rec:!!S.rec,ra:$('#refAuto').checked,ri:S.ref?String(S.ref.id):null,rf:S.ref?`${S.ref.name} P${S.ref.pass} · ${tfmt(S.ref.T)}`:null,gps:g?Math.round(g.acc||0):null,name:S.rec?S.rec.name:($('#sName').value||'')}))}
+function hbNow(){if(!S.link)return;const g=S.gps;S.link.pub(topicHb(S.linkCode),JSON.stringify({t:Date.now(),live:!!S.liveOn,rec:!!S.rec,ra:$('#refAuto').checked,sens:!!S.sens,cal:!!S.alOk,hz:S.hzLast||0,gacc:g&&g.acc!=null?Math.round(g.acc):null,ri:S.ref?String(S.ref.id):null,rf:S.ref?`${S.ref.name} P${S.ref.pass} · ${tfmt(S.ref.T)}`:null,gps:g?Math.round(g.acc||0):null,name:S.rec?S.rec.name:($('#sName').value||'')}))}
 function liveChip(){const on=S.link&&S.link.ok;$('#bLive').textContent=S.liveOn?'Ferma diretta':'Attiva diretta';
   setChip('#stLive',!S.link?'Diretta: manca il codice squadra':!on?'Diretta: collegamento…':S.liveOn?'Live in onda':'Live spento · in ascolto',S.liveOn&&on?'ok':!on&&S.link?'warn':'')}
 function setLive(on,remote){S.liveOn=on;liveChip();hbNow();if(remote)toast(on?'Diretta attivata dall\'assistenza':'Diretta fermata dall\'assistenza');
@@ -695,14 +704,20 @@ function boxMsg(s){let m;try{m=JSON.parse(s)}catch(e){return}B.last={...m,rx:Dat
 // stato della vettura dal battito ogni 15 s
 function boxRefOptions(){const sel=$('#bRefSel');if(!sel||document.activeElement===sel)return;const h=B.hb||{};
   const L=(S.sessAll||[]).filter(x=>x.cloud||(x.rows&&x.rows.some(r=>r[1])));let cur=B.refWant!=null?B.refWant:(h.ra?'auto':(h.ri||''));
-  sel.innerHTML='<option value="auto">Rif.: automatico (miglior passaggio della prova)</option><option value="">Rif.: nessuno</option>'+L.map(x=>`<option value="${x.id}">${esc(x.name)} · P${esc(x.pass)} · ${tfmt(sessT(x))} · ${new Date(x.date).toLocaleDateString('it-IT')}</option>`).join('')+
+  sel.innerHTML='<option value="auto">Rif.: automatico (miglior passaggio)</option><option value="">Rif.: nessuno</option>'+L.map(x=>`<option value="${x.id}">${esc(x.name)} · P${esc(x.pass)} · ${tfmt(sessT(x))} · ${new Date(x.date).toLocaleDateString('it-IT')}</option>`).join('')+
     (cur&&cur!=='auto'&&!L.some(x=>String(x.id)===String(cur))?`<option value="${esc(cur)}">${esc(h.rf||'riferimento della vettura')}</option>`:'');sel.value=cur}
 function remoteRef(v){if(!B.mq||!B.mq.ok){toast('Assistenza non collegata');boxRefOptions();return}B.refWant=v;B.mq.pub(topicRef(B.code),JSON.stringify({cmd:'ref',v,t:Date.now(),by:'box'}),true);
   setTimeout(()=>{if(B.refWant!=null){B.refWant=null;boxRefOptions();if(!(B.hb&&Date.now()-B.hb.rx<40000))toast('La vettura non risponde: il riferimento verrà applicato appena si ricollega')}},10000)}
-function boxHb(b){try{B.hb={...JSON.parse(b),rx:Date.now()}}catch(e){return}if(B.want!=null&&B.hb.live===B.want)B.want=null;if(B.refWant!=null&&(B.refWant==='auto'?B.hb.ra:(!B.hb.ra&&String(B.hb.ri||'')===String(B.refWant))))B.refWant=null;boxRefOptions();carSt()}
+function boxHb(b){try{B.hb={...JSON.parse(b),rx:Date.now()}}catch(e){return}if(B.want!=null&&B.hb.live===B.want)B.want=null;if(B.sensWant!=null&&!!B.hb.sens===B.sensWant)B.sensWant=null;if(B.refWant!=null&&(B.refWant==='auto'?B.hb.ra:(!B.hb.ra&&String(B.hb.ri||'')===String(B.refWant))))B.refWant=null;boxRefOptions();carSt()}
 function carSt(){const h=B.hb,age=h?(Date.now()-h.rx)/1000:null,on=h&&age<40,live=on&&h.live,bt=$('#bRemote');
   setChip('#bCarSt',!h?'Vettura: mai vista':!on?`Vettura offline da ${age<120?Math.round(age)+' s':Math.round(age/60)+' min'}`:live?'Vettura: diretta accesa':'Vettura in ascolto, diretta spenta',!on?'bad':live?'ok':'warn');
+  {const sc=on&&h.sens;setChip('#bSensSt',!on?'Sensori: —':!h.sens?'Sensori spenti':`Sensori: GPS ${h.gacc!=null?'±'+h.gacc+' m':'in attesa'} · ${h.hz||0} Hz · ${h.cal?'calibrati':'da calibrare'}`,!on?'':!h.sens?'warn':(h.gacc!=null&&h.gacc<=15&&h.hz>=20&&h.cal)?'ok':'warn');
+    const bs=$('#bRSens'),bc=$('#bRCal');bs.disabled=bc.disabled=!(B.mq&&B.mq.ok);bs.textContent=B.sensWant!=null?(B.sensWant?'Avvio…':'Arresto…'):sc?'Ferma sensori':'Avvia sensori'}
   bt.disabled=!(B.mq&&B.mq.ok);bt.textContent=B.want!=null?(B.want?'Attivazione…':'Arresto…'):live?'Ferma diretta vettura':'Attiva diretta vettura';bt.classList.toggle('pri',!live)}
+function remoteSens(){if(!B.mq||!B.mq.ok)return;const h=B.hb,on=h&&Date.now()-h.rx<40000&&h.sens;if(on&&h.rec&&!confirm('La vettura sta registrando: fermare comunque i sensori? (la registrazione li tiene attivi)'))return;
+  B.sensWant=!on;B.mq.pub(topicSens(B.code),JSON.stringify({cmd:'sens',on:B.sensWant,t:Date.now(),by:'box'}),true);carSt();setTimeout(()=>{if(B.sensWant!=null){B.sensWant=null;carSt();if(!(B.hb&&Date.now()-B.hb.rx<40000))toast('La vettura non risponde: il comando parte appena si ricollega')}},8000)}
+function remoteCal(){if(!B.mq||!B.mq.ok)return;if(!confirm('Calibrazione: la vettura deve essere ferma e in piano per circa 3 secondi. Procedere?'))return;
+  B.mq.pub(topicCmd(B.code),JSON.stringify({cmd:'cal',t:Date.now(),by:'box'}));toast('Calibrazione inviata alla vettura')}
 function remoteLive(){if(!B.mq||!B.mq.ok)return;const h=B.hb,live=h&&(Date.now()-h.rx<40000)&&h.live;B.want=!live;
   B.mq.pub(topicCmd(B.code),JSON.stringify({cmd:'live',on:B.want,t:Date.now(),by:'box'}),true);carSt();setTimeout(()=>{if(B.want!=null){B.want=null;carSt();if(!(B.hb&&Date.now()-B.hb.rx<40000))toast('La vettura non risponde: telefono spento, app chiusa o senza rete. Il comando resta in attesa e parte appena si ricollega.')}},8000)}
 function boxView(){const m=B.last;if(!m)return;{const e=$('#bDelta');if(m.dt!=null){e.textContent=(m.dt>0?'+':m.dt<0?'−':'±')+Math.abs(m.dt).toFixed(2);e.className=m.dt<0?'fast':'slow'}else{e.textContent='–';e.className=''}$('#bRef').textContent=m.rf?`${m.rf}${m.rv!=null?' · rif. '+m.rv+' km/h qui':''}`:'nessun riferimento'}
@@ -747,7 +762,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.tm){if(S.rec){toast('Ferma prima la registrazione');return}S.tm=b.dataset.tm;lsSet('tm',S.tm);document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm))}
   else if(b.dataset.dl)download(b.dataset.dl);
   else if(b.dataset.del){if(b.dataset.armed){delSess(+b.dataset.del).then(listSess)}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}}
-  else if(b.id==='bStart')startSensors();else if(b.id==='bCal')calibrate();else if(b.id==='bFin')setFin();
+  else if(b.id==='bStart'){startSensors();if(S.link&&S.link.ok)S.link.pub(topicSens(S.linkCode),JSON.stringify({cmd:'sens',on:true,t:Date.now(),by:'car'}),true)}else if(b.id==='bCal')calibrate();else if(b.id==='bFin')setFin();
   else if(b.id==='bRec')S.rec?stopRec():startRec();
   else if(b.id==='stAdd'){S.stages.push({id:Date.now().toString(36),name:'PS'+(S.stages.length+1),s:null,l:null,f:null,n:''});saveStages()}
   else if(b.dataset.here){const [id,k]=b.dataset.here.split('|'),st=S.stages.find(x=>x.id===id);if(!S.gps){toast('Aspetta il segnale GPS');return}if(st){st[k]={lat:+S.gps.lat.toFixed(7),lon:+S.gps.lon.toFixed(7)};saveStages();toast('Punto salvato ±'+Math.round(S.gps.acc)+' m')}}
@@ -759,7 +774,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='tpScan')tpScan();else if(b.id==='tpSim')tpSimToggle();
   else if(b.dataset.tpw){TP.win=b.dataset.tpw;lsSet('tpWin',TP.win);document.querySelectorAll('[data-tpw]').forEach(x=>x.setAttribute('aria-pressed',x===b));tpDraw()}
   else if(b.id==='bSync')sbSync();
-  else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
+  else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bRSens')remoteSens();else if(b.id==='bRCal')remoteCal();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
 $('#bTiles').addEventListener('change',drawMap);
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
@@ -778,7 +793,7 @@ document.addEventListener('change',e=>{const t=e.target;
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
 S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
-tpInit();setTimeout(linkStart,500);{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
+tpInit();setTimeout(linkStart,500);setTimeout(autoStart,700);{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
