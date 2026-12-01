@@ -145,7 +145,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v10</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v11</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -229,7 +229,7 @@ body.drive .setup{display:none}
 <!-- ===================== ASSISTENZA ===================== -->
 <section id="box" class="hide">
 <div class="cock bx" id="boxDash">
-  <div class="a-st"><div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span><button class="btn sm" type="button" id="bClr">Pulisci traccia</button></div></div>
+  <div class="a-st"><div class="chips"><span class="chip" id="bSt">Non collegato</span><span class="chip" id="bAge">—</span><span class="chip" id="bName">—</span><span class="chip" id="bCarSt">Vettura: —</span><button class="btn sm pri" type="button" id="bRemote" disabled>Attiva diretta vettura</button><button class="btn sm" type="button" id="bClr">Pulisci traccia</button></div></div>
   <div class="a-map map" id="mapBox"><canvas id="map"></canvas><span class="attr" id="attr">© OpenStreetMap</span></div>
   <div class="a-main tile"><div class="spd" id="bSpd">–<small>km/h</small></div><div class="mcol"><div class="tmr" id="bTmr">–</div></div></div>
   <div class="a-delta dgrid one"><div class="dbox"><span class="lbl">Delta sul riferimento</span><b id="bDelta">–</b><span class="sub" id="bRef">nessun riferimento</span></div></div>
@@ -288,10 +288,10 @@ class MQ{
     else if(type===3){const tl=(body[0]<<8)|body[1];let p=2+tl;if(qos>0)p+=2;this.on('msg',dec(body.subarray(2,2+tl)),dec(body.subarray(p)))}}}
   sub(t){this.subs.add(t);if(this.ok)this.sub0(t)}
   sub0(t){this.pid=(this.pid||0)%65000+1;this.send(this.pkt(0x82,u8([this.pid>>8,this.pid&255]),cat(mstr(t),u8([0]))))}
-  pub(t,s){if(!this.ok)return false;this.send(this.pkt(0x30,mstr(t),enc(s)));return true}
+  pub(t,s,ret){if(!this.ok)return false;this.send(this.pkt(ret?0x31:0x30,mstr(t),enc(s)));return true}
 }
 const DEF_BROKER='wss://broker.hivemq.com:8884/mqtt';
-const topic=code=>'r4live/'+code.trim().toLowerCase().replace(/[^a-z0-9-]/g,'')+'/car';
+const tbase=code=>'r4live/'+code.trim().toLowerCase().replace(/[^a-z0-9-]/g,'');const topic=code=>tbase(code)+'/car',topicCmd=code=>tbase(code)+'/cmd',topicHb=code=>tbase(code)+'/hb';
 
 /* ---------- stato ---------- */
 const S={mode:ls('mode','car'),tm:ls('tm','ps'),cal:ls('cal',null),theta:ls('theta',null),latSign:ls('latSign',1),fin:ls('fin',null),
@@ -510,12 +510,22 @@ async function download(id){let r=(await allSess()).find(x=>x.id===+id);if(!r){r
   a.href=URL.createObjectURL(b);a.download=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
 /* ---------- diretta ---------- */
-function liveToggle(){if(S.live){S.live.close();S.live=null;$('#bLive').textContent='Attiva diretta';setChip('#stLive','Live spento');return}
-  const code=$('#lCode').value.trim();if(code.length<4){toast('Codice di almeno 4 caratteri');return}lsSet('code',code);lsSet('broker',$('#lBroker').value.trim());
-  S.topic=topic(code);S.live=new MQ($('#lBroker').value.trim()||DEF_BROKER,(k,a)=>{if(k==='state')setChip('#stLive',a==='on'?'Live in onda':'Live: riconnessione…',a==='on'?'ok':'warn')});
-  $('#bLive').textContent='Ferma diretta'}
-function pubNow(force){if(!S.live)return;const now=Date.now(),ms=+$('#lMs').value||500;if(!force&&now-S.lastPub<ms)return;S.lastPub=now;const g=S.gps,r=S.rec;
-  S.live.pub(S.topic,JSON.stringify({t:now,la:g?+g.lat.toFixed(6):null,lo:g?+g.lon.toFixed(6):null,v:g?+(g.v*3.6).toFixed(1):null,h:g?Math.round(g.h||0):null,gl:+S.gl.toFixed(2),gt:+S.gt.toFixed(2),
+// la vettura resta collegata in ascolto (pochi byte ogni 15 s); trasmette i dati solo a diretta accesa
+function linkStart(){const code=team();if(S.mode!=='car'||code.length<4){linkStop();return}
+  const url=($('#lBroker').value.trim()||ls('broker','')||DEF_BROKER);if(S.link&&S.linkCode===code&&S.linkUrl===url)return;linkStop();
+  S.linkCode=code;S.linkUrl=url;S.topic=topic(code);
+  S.link=new MQ(url,(k,a,b)=>{if(k==='state'){if(a==='on'){hbNow()}liveChip()}
+    if(k==='msg'&&a===topicCmd(code)){let m;try{m=JSON.parse(b)}catch(e){return}if(m&&m.cmd==='ping'){hbNow();return}if(m&&m.cmd==='live'&&typeof m.on==='boolean'&&m.on!==S.liveOn){setLive(m.on,true)}}});
+  S.link.sub(topicCmd(code));clearInterval(S.hbT);S.hbT=setInterval(hbNow,15000)}
+function linkStop(){if(S.link){S.link.close();S.link=null}clearInterval(S.hbT);S.liveOn=false;liveChip()}
+function hbNow(){if(!S.link)return;const g=S.gps;S.link.pub(topicHb(S.linkCode),JSON.stringify({t:Date.now(),live:!!S.liveOn,rec:!!S.rec,gps:g?Math.round(g.acc||0):null,name:S.rec?S.rec.name:($('#sName').value||'')}))}
+function liveChip(){const on=S.link&&S.link.ok;$('#bLive').textContent=S.liveOn?'Ferma diretta':'Attiva diretta';
+  setChip('#stLive',!S.link?'Diretta: manca il codice squadra':!on?'Diretta: collegamento…':S.liveOn?'Live in onda':'Live spento · in ascolto',S.liveOn&&on?'ok':!on&&S.link?'warn':'')}
+function setLive(on,remote){S.liveOn=on;liveChip();hbNow();if(remote)toast(on?'Diretta attivata dall\'assistenza':'Diretta fermata dall\'assistenza');
+  else if(S.link)S.link.pub(topicCmd(S.linkCode),JSON.stringify({cmd:'live',on,t:Date.now(),by:'car'}),true);if(on)pubNow(true)}
+function liveToggle(){const code=$('#lCode').value.trim();if(code.length<4){toast('Codice di almeno 4 caratteri');return}lsSet('code',code);lsSet('broker',$('#lBroker').value.trim());linkStart();setLive(!S.liveOn,false)}
+function pubNow(force){if(!S.liveOn||!S.link)return;const now=Date.now(),ms=+$('#lMs').value||500;if(!force&&now-S.lastPub<ms)return;S.lastPub=now;const g=S.gps,r=S.rec;
+  S.link.pub(S.topic,JSON.stringify({t:now,la:g?+g.lat.toFixed(6):null,lo:g?+g.lon.toFixed(6):null,v:g?+(g.v*3.6).toFixed(1):null,h:g?Math.round(g.h||0):null,gl:+S.gl.toFixed(2),gt:+S.gt.toFixed(2),
     ps:r&&r.stage?r.name:(S.armed?((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):''),st:r?(r.stage?'prova':'rec'):(S.armed?'via':'trasf'),rec:!!r,mode:r?r.mode:S.tm,lc:r&&r.lastCross!=null?+r.lastCross.toFixed(1):null,name:r?r.name:($('#sName').value||''),pass:r?r.pass:$('#sPass').value,el:r?+((performance.now()-r.t0)/1000).toFixed(1):null,laps:r?r.laps.slice(-6):[],d:+(S.dist/1000).toFixed(2),dt:r&&S.delta!=null?+S.delta.toFixed(2):null,rf:S.ref?`${S.ref.name} P${S.ref.pass}`:null,rv:r&&S.refV!=null?Math.round(S.refV):null,x:r&&S.trace&&S.trace.length?Math.round(S.trace[S.trace.length-1][0]):null,ri:S.ref?String(S.ref.id):null,tg:(()=>{const c=tpCfg();return[isNaN(c.tf)?null:c.tf,isNaN(c.tr)?null:c.tr,c.tol]})(),tp:TP.last.map(L=>L&&Date.now()-L.ms<600e3?[+L.b.toFixed(3),L.c,L.ms,L.iv?+L.iv.toFixed(1):null,TP.alarm[L.w!=null?L.w:TP.last.indexOf(L)]?1:0]:null)}))}
 
 /* ---------- pressioni pneumatici via Bluetooth ---------- */
@@ -669,10 +679,17 @@ function carLoop(){const g=S.gps,r=S.rec;
 const B={mq:null,last:null,trail:[],tiles:{},view:null,ggT:[]};
 function boxConnect(){if(B.mq){B.mq.close();B.mq=null;$('#bConn').textContent='Collega';setChip('#bSt','Non collegato');return}
   const code=$('#bCode').value.trim();if(code.length<4){toast('Inserisci il codice squadra');return}lsSet('code',code);
-  B.mq=new MQ(ls('broker','')||DEF_BROKER,(k,a,b)=>{if(k==='state')setChip('#bSt',a==='on'?'Collegato':'Riconnessione…',a==='on'?'ok':'warn');if(k==='msg')boxMsg(b)});B.mq.sub(topic(code));$('#bConn').textContent='Scollega'}
+  B.code=code;B.mq=new MQ(ls('broker','')||DEF_BROKER,(k,a,b)=>{if(k==='state'){setChip('#bSt',a==='on'?'Collegato':'Riconnessione…',a==='on'?'ok':'warn');if(a==='on')setTimeout(()=>B.mq&&B.mq.pub(topicCmd(code),JSON.stringify({cmd:'ping',t:Date.now()})),300);carSt()}if(k==='msg'){if(a===topicHb(code))boxHb(b);else if(a===topic(code))boxMsg(b)}});B.mq.sub(topic(code));B.mq.sub(topicHb(code));clearInterval(B.cst);B.cst=setInterval(carSt,3000);$('#bConn').textContent='Scollega'}
 function boxMsg(s){let m;try{m=JSON.parse(s)}catch(e){return}B.last={...m,rx:Date.now()};
   if(m.la!=null){const p=B.trail[B.trail.length-1];if(!p||p[0]!==m.la||p[1]!==m.lo){B.trail.push([m.la,m.lo,m.v||0]);if(B.trail.length>6000)B.trail.shift()}}
   boxSpdMsg(m);tpRemote(B.last);B.ggT.push([m.gl||0,m.gt||0]);if(B.ggT.length>20)B.ggT.shift();boxView()}
+// stato della vettura dal battito ogni 15 s
+function boxHb(b){try{B.hb={...JSON.parse(b),rx:Date.now()}}catch(e){return}if(B.want!=null&&B.hb.live===B.want)B.want=null;carSt()}
+function carSt(){const h=B.hb,age=h?(Date.now()-h.rx)/1000:null,on=h&&age<40,live=on&&h.live,bt=$('#bRemote');
+  setChip('#bCarSt',!h?'Vettura: mai vista':!on?`Vettura offline da ${age<120?Math.round(age)+' s':Math.round(age/60)+' min'}`:live?'Vettura: diretta accesa':'Vettura in ascolto, diretta spenta',!on?'bad':live?'ok':'warn');
+  bt.disabled=!(B.mq&&B.mq.ok);bt.textContent=B.want!=null?(B.want?'Attivazione…':'Arresto…'):live?'Ferma diretta vettura':'Attiva diretta vettura';bt.classList.toggle('pri',!live)}
+function remoteLive(){if(!B.mq||!B.mq.ok)return;const h=B.hb,live=h&&(Date.now()-h.rx<40000)&&h.live;B.want=!live;
+  B.mq.pub(topicCmd(B.code),JSON.stringify({cmd:'live',on:B.want,t:Date.now(),by:'box'}),true);carSt();setTimeout(()=>{if(B.want!=null){B.want=null;carSt();if(!(B.hb&&Date.now()-B.hb.rx<40000))toast('La vettura non risponde: telefono spento, app chiusa o senza rete. Il comando resta in attesa e parte appena si ricollega.')}},8000)}
 function boxView(){const m=B.last;if(!m)return;{const e=$('#bDelta');if(m.dt!=null){e.textContent=(m.dt>0?'+':m.dt<0?'−':'±')+Math.abs(m.dt).toFixed(2);e.className=m.dt<0?'fast':'slow'}else{e.textContent='–';e.className=''}$('#bRef').textContent=m.rf?`${m.rf}${m.rv!=null?' · rif. '+m.rv+' km/h qui':''}`:'nessun riferimento'}
   $('#bSpd').innerHTML=(m.v!=null?Math.round(m.v):'–')+'<small>km/h</small>';
   const el=m.rec&&m.el!=null?m.el+(Date.now()-m.rx)/1000-(m.lc!=null?m.lc:0):null;$('#bTmr').textContent=el!=null?tfmt(el):'ferma';
@@ -708,7 +725,7 @@ function setView(v){S.view=v;lsSet('view',v);const d=v==='dash';document.body.cl
   ['#carDash','#boxDash'].forEach(k=>$(k).classList.toggle('hide',!d));['#carSet','#boxSet'].forEach(k=>$(k).classList.toggle('hide',d));
   if(d)setTimeout(redrawAll,30);window.scrollTo(0,0)}
 function redrawAll(){try{drawBoxSpd()}catch(e){}try{tpDraw()}catch(e){}try{if(S.mode==='box')drawMap()}catch(e){}try{ggDraw($('#ggCar'),ggTrail,S.gl||0,S.gt||0)}catch(e){}}
-function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');tpSlots(m);setView(S.view);if(m==='box')setTimeout(drawMap,50)}
+function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');tpSlots(m);setView(S.view);setTimeout(linkStart,0);if(m==='box')setTimeout(drawMap,50)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mode)setMode(b.dataset.mode);
   else if(b.dataset.view)setView(b.dataset.view);
@@ -727,11 +744,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='tpScan')tpScan();else if(b.id==='tpSim')tpSimToggle();
   else if(b.dataset.tpw){TP.win=b.dataset.tpw;lsSet('tpWin',TP.win);document.querySelectorAll('[data-tpw]').forEach(x=>x.setAttribute('aria-pressed',x===b));tpDraw()}
   else if(b.id==='bSync')sbSync();
-  else if(b.id==='bLive')liveToggle();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
+  else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
 $('#bTiles').addEventListener('change',drawMap);
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
-  if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync()}return}
+  if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync();linkStart()}return}
   if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);setRef(s||null);return}
   if(t.id==='refAuto'){lsSet('refAuto',t.checked);return}
   if(t.dataset.tpid!=null){tpAssign(t.dataset.tpid,+t.value);return}
@@ -745,7 +762,7 @@ document.addEventListener('change',e=>{const t=e.target;
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
 S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
-tpInit();{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
+tpInit();setTimeout(linkStart,500);{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
