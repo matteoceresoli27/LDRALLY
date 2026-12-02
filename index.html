@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v18</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v19</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -567,8 +567,8 @@ function tpParse(e){const name=(e.device&&e.device.name)||e.name||'',atm=tpCfg()
   for(const [cid,dv] of mf){const u=mfrBytes(cid,dv);
     if(/^DJTPMS/i.test(name)&&u.length>=6){const kpa=(u[4]<<8)|u[5];out.push({proto:'DJTPMS',b:kpa/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u});continue}
     // MOMAN / Tyre King (servizio FBB0, 17 byte). Ricavato da letture confrontate con Tyre King (1,2 bar = 37; 1,6 bar 22 °C = 52, 78):
-    // pressione relativa ≈ 0,0267 bar per unità + 0,21 (passo ≈ 0,03 bar); temperatura = byte − 56 °C; batteria in mV. Da confermare con altri punti.
-    if(u.length===17&&cid!==0x0100&&(/fbb0/.test(svc)||TP.moman.has(did))){if(did&&!TP.moman.has(did)){TP.moman.add(did);try{localStorage.setItem('tpMoman',JSON.stringify([...TP.moman]))}catch(_){}}out.push({proto:'FBB0 MOMAN (da confermare)',b:u[3]*0.02667+0.2133,c:u[4]-56,bat:(((u[6]<<8)|u[7])/1000).toFixed(2)+' V',raw:u});continue}
+    // pressione relativa = byte / 32 bar (0 = sensore smontato; passo 0,031 bar); temperatura = byte − 56 °C; batteria in mV. Da confermare con altri punti.
+    if(u.length===17&&cid!==0x0100&&(/fbb0/.test(svc)||TP.moman.has(did))){if(did&&!TP.moman.has(did)){TP.moman.add(did);try{localStorage.setItem('tpMoman',JSON.stringify([...TP.moman]))}catch(_){}}out.push({proto:'FBB0 MOMAN (da confermare)',b:u[3]/32,c:u[4]-56,bat:(((u[6]<<8)|u[7])/1000).toFixed(2)+' V',raw:u});continue}
     if(cid===0x0100&&dv.byteLength>=15){out.push({proto:'FBB0',b:dv.getUint32(6,true)/1e5,c:dv.getInt32(10,true)/100,bat:dv.getUint8(14)+'%',raw:u});continue}
     if((name==='BR'||/27a5/.test(svc))&&u.length>=5){const psi=((u[3]<<8)|u[4])/10;out.push({proto:'BR',b:psi*0.0689476-atm,c:u[2],bat:u[1]/10+' V',raw:u});continue}}
   if(!out.length&&e.serviceData&&/^DJTPMS/i.test(name))for(const [,dv] of e.serviceData){const u=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);if(u.length>=6)out.push({proto:'DJTPMS',b:((u[4]<<8)|u[5])/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u})}
