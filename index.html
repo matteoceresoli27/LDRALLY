@@ -142,12 +142,13 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
   body.cockpit header .seg button{min-height:24px;padding:2px 8px;font-size:12px}body.cockpit .wrap{gap:4px;padding:4px 6px}
   .a-st .chips{flex-wrap:nowrap!important}.a-st .chip{max-width:15vw}.a-main .btn{min-height:min(28cqh,44px)}}
 .a-gg .gvals b{font-size:min(13cqh,6.5cqw)!important}
+.tpstat{margin:6px 0 2px;font:600 13px var(--fn);color:var(--mut)}.tpstat.ok{color:var(--acc)}.tpstat.warn{color:var(--amb)}.tpstat.bad{color:#ff8a8f}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:var(--ink);padding:10px 18px;font-weight:700;border-radius:4px;z-index:9}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v13</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v14</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -192,7 +193,8 @@ body.drive .setup{display:none}
     <div class="list" id="vCorners"></div></div>
   <div class="card" id="tpCard"><b>Pressioni pneumatici</b>
     <details open><summary>Sensori, obiettivi e allarmi</summary>
-      <div class="row"><button class="btn pri" type="button" id="tpScan">Cerca sensori Bluetooth</button><button class="btn" type="button" id="tpSim">Simula 4 sensori</button>
+      <div class="row"><button class="btn pri" type="button" id="tpScan">Cerca sensori Bluetooth</button><button class="btn" type="button" id="tpSim">Simula 4 sensori</button></div>
+      <div class="tpstat" id="tpStat">Sensori pressione spenti</div><div class="u" id="tpDiag"></div><div class="row">
         <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="tpAll" style="width:22px;min-height:22px"> Mostra anche i dispositivi sconosciuti</label></div>
       <div class="row">
         <div class="field"><label for="tpTf">Obiettivo a caldo anteriori (bar)</label><input id="tpTf" inputmode="decimal" placeholder="es. 2.00"></div>
@@ -326,7 +328,7 @@ function onGps(p){const c=p.coords,t=p.timestamp/1000;let v=c.speed;const pr=S.p
   if(S.theta==null||!S.sens){S.gl=S.gpsG.gl;S.gt=S.gpsG.gt}
   if(!S.imuSeen)logRow();
   lapCheck(oldFix);liveRef();}
-function setChip(id,t,c){const e=$(id);e.textContent=t;e.className='chip '+(c||'')}
+function setChip(id,t,c){const e=$(id);e.textContent=t;e.className='chip '+(c||'');if(id==='#stTp'){const n=$('#tpStat');if(n){n.textContent=t;n.className='tpstat '+(c||'')}}}
 async function startSensors(){
   if(S.sens)return;S.sens=true;$('#bStart').textContent='Sensori attivi';$('#bStart').disabled=true;$('#bStart').classList.add('hide');
   if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}
@@ -563,7 +565,7 @@ function tpParse(e){const name=(e.device&&e.device.name)||e.name||'',atm=tpCfg()
     if((name==='BR'||/27a5/.test(svc))&&u.length>=5){const psi=((u[3]<<8)|u[4])/10;out.push({proto:'BR',b:psi*0.0689476-atm,c:u[2],bat:u[1]/10+' V',raw:u});continue}}
   if(!out.length&&e.serviceData&&/^DJTPMS/i.test(name))for(const [,dv] of e.serviceData){const u=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);if(u.length>=6)out.push({proto:'DJTPMS',b:((u[4]<<8)|u[5])/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u})}
   return out[0]||null}
-function tpAdv(e){const id=e.device&&e.device.id||e.id;if(!id)return;const p=tpParse(e);const name=(e.device&&e.device.name)||e.name||'';
+function tpAdv(e){TP.nAdv=(TP.nAdv||0)+1;const id0=e.device&&e.device.id||e.id;if(id0){(TP.devs=TP.devs||new Set()).add(id0)}tpDiagLater();const id=id0;if(!id)return;const p=tpParse(e);const name=(e.device&&e.device.name)||e.name||'';
   if(!p){if(!$('#tpAll').checked)return;const mf=e.manufacturerData?[...e.manufacturerData.entries()].map(([c,d])=>hex(mfrBytes(c,d))).join(' / '):'';TP.sens[id]={...(TP.sens[id]||{}),id,name:name||'?',proto:'sconosciuto',raw:mf,rssi:e.rssi,ms:Date.now(),unk:true};tpListLater();return}
   tpReading(id,{...p,name,rssi:e.rssi})}
 function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:0,iv:null});
@@ -594,13 +596,17 @@ function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeEle
 function tpAssign(id,w){Object.keys(TP.map).forEach(k=>{if(TP.map[k]===w&&w>=0)delete TP.map[k]});if(w<0)delete TP.map[id];else TP.map[id]=w;lsSet('tpMap',Object.fromEntries(Object.entries(TP.map).filter(([k])=>!k.startsWith('SIM'))));
   if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+sn.b.toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
   TP.last=[null,null,null,null];Object.values(TP.sens).forEach(s=>{const x=TP.map[s.id];if(x!=null&&s.b!=null)TP.last[x]={ms:s.ms,w:x,b:s.b,c:s.c,bat:s.bat,iv:s.iv,id:s.id}});tpTiles();tpDraw();tpList()}
-async function tpScan(){const bt=navigator.bluetooth;
-  if(!bt){setChip('#stTp','Bluetooth non disponibile in questo browser','bad');$('#tpFlag').classList.remove('hide');return}
+function tpDiag(){const bt=navigator.bluetooth,el=$('#tpDiag');if(!el)return;
+  el.textContent=`Diagnostica: Bluetooth nel browser ${bt?'sì':'NO'} · ricerca sensori (impostazione Chrome) ${bt&&bt.requestLEScan?'attiva':'NON attiva'}${TP.scan?` · in ascolto: ${TP.nAdv||0} pacchetti da ${TP.devs?TP.devs.size:0} dispositivi Bluetooth`:''}`}
+function tpDiagLater(){if(TP.dT)return;TP.dT=setTimeout(()=>{TP.dT=null;tpDiag()},700)}
+async function tpScan(){const bt=navigator.bluetooth;tpDiag();
+  if(!bt){setChip('#stTp','Bluetooth non disponibile in questo browser: usa Chrome per Android','bad');toast('Bluetooth non disponibile in questo browser');$('#tpFlag').classList.remove('hide');return}
   if(TP.scan){try{TP.scan.stop()}catch(e){}TP.scan=null;$('#tpScan').textContent='Cerca sensori Bluetooth';setChip('#stTp','Sensori pressione spenti','');return}
-  if(!bt.requestLEScan){setChip('#stTp','Serve chrome://flags → Experimental Web Platform features','bad');toast('Attiva prima l\'impostazione di Chrome indicata sotto');document.querySelector('#tpCard details').open=true;return}
+  if(!bt.requestLEScan){setChip('#stTp','Impostazione di Chrome non attiva: chrome://flags → Experimental Web Platform features → Enabled, poi Riavvia','bad');toast('Manca l\'impostazione di Chrome: vedi le istruzioni sotto il pulsante');$('#tpFlag').classList.remove('hide');return}
   try{if(!TP.lis){bt.addEventListener('advertisementreceived',tpAdv);TP.lis=true}
-    TP.scan=await bt.requestLEScan({acceptAllAdvertisements:true,keepRepeatedDevices:true});$('#tpScan').textContent='Ferma ricerca';tpTiles();toast('In ascolto dei sensori')}
-  catch(e){setChip('#stTp','Ricerca non avviata: '+(e.message||e.name).slice(0,60),'bad')}}
+    setChip('#stTp','Richiesta a Chrome… se compare la domanda di permesso, consenti','warn');const slow=setTimeout(()=>{if(!TP.scan)setChip('#stTp','Chrome non risponde: controlla che Bluetooth e Posizione siano accesi e i permessi di Chrome (Dispositivi nelle vicinanze, Posizione)','bad')},8000);
+    TP.scan=await bt.requestLEScan({acceptAllAdvertisements:true,keepRepeatedDevices:true});clearTimeout(slow);TP.nAdv=0;TP.devs=new Set();$('#tpScan').textContent='Ferma ricerca';setChip('#stTp','In ascolto: avvicina il telefono ai sensori montati','warn');tpTiles();tpDiag();toast('In ascolto dei sensori')}
+  catch(e){const m=(e&&(e.message||e.name))||'errore';setChip('#stTp',/denied|permission|NotAllowed/i.test(m)?'Permesso negato: consenti a Chrome Bluetooth / Dispositivi nelle vicinanze e riprova':'Ricerca non avviata: '+m.slice(0,80),'bad');toast('Ricerca sensori non avviata: '+m.slice(0,60))}}
 function tpSimToggle(){if(TP.sim){clearInterval(TP.sim);TP.sim=null;$('#tpSim').textContent='Simula 4 sensori';TP.map=ls('tpMap',{});Object.keys(TP.sens).filter(k=>k.startsWith('SIM')).forEach(k=>delete TP.sens[k]);TP.hist=TP.hist.filter(x=>!x.sim);lsSet('tpHist',TP.hist.slice(-6000));tpAssign('x',-1);setChip('#stTp','Sensori pressione spenti','');return}
   const base=[1.82,1.84,1.72,1.74],t0=Date.now();TP.map={};TPW.forEach((n,i)=>{TP.map['SIM-'+n]=i});TP.last=[null,null,null,null];
   TP.sim=setInterval(()=>{const w=Math.floor(Math.random()*4),m=(Date.now()-t0)/60000,b=base[w]+0.22*(1-Math.exp(-m/1.5))+(Math.random()-.5)*0.02;tpReading('SIM-'+TPW[w],{proto:'simulato',name:'SIM '+TPW[w],b,c:20+30*(1-Math.exp(-m/1.5)),bat:'3.0 V',rssi:-60})},600);
@@ -636,7 +642,7 @@ function tpInit(){['tpTf','tpTr','tpTol','tpAtm'].forEach(k=>{const v=ls(k,'');$
   document.querySelectorAll('[data-tpw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpw===TP.win));
   const cv=$('#tpC');cv.addEventListener('pointermove',tpCursor);cv.addEventListener('pointerdown',tpCursor);cv.addEventListener('pointerleave',()=>{TP.cur=null;$('#tpCur').classList.add('hide');tpDraw()});
   if(navigator.bluetooth&&navigator.bluetooth.requestLEScan)$('#tpFlag').classList.add('hide');
-  TP.last=[null,null,null,null];TP.hist.forEach(r=>{TP.last[r.w]={...r}});tpTiles();tpList();tpDraw();setInterval(()=>{tpTiles();if(TP.cur==null)tpDraw()},5000)}
+  TP.last=[null,null,null,null];TP.hist.forEach(r=>{TP.last[r.w]={...r}});tpTiles();tpList();tpDraw();tpDiag();setInterval(()=>{tpTiles();if(TP.cur==null)tpDraw()},5000)}
 // assistenza: le letture arrivano dalla diretta della vettura
 function tpRemote(m){if(m.tg)TP.rc={tpTf:m.tg[0],tpTr:m.tg[1],tpTol:m.tg[2]};if(!Array.isArray(m.tp))return;const sk=(m.rx||Date.now())-(m.t||Date.now());let ch=false;
   m.tp.forEach((v,w)=>{if(!v)return;TP.alarm[w]=v[4]?Date.now():0;const ms=v[2]+sk,L=TP.last[w];if(L&&L.ms>=ms-50)return;const r={ms,w,b:v[0],c:v[1]};TP.last[w]={...r,iv:v[3]||null};TP.hist.push(r);ch=true});
