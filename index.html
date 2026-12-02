@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v14</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v15</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -196,6 +196,9 @@ body.drive .setup{display:none}
       <div class="row"><button class="btn pri" type="button" id="tpScan">Cerca sensori Bluetooth</button><button class="btn" type="button" id="tpSim">Simula 4 sensori</button></div>
       <div class="tpstat" id="tpStat">Sensori pressione spenti</div><div class="u" id="tpDiag"></div><div class="row">
         <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="tpAll" style="width:22px;min-height:22px"> Mostra anche i dispositivi sconosciuti</label></div>
+      <div class="row" id="tpUnkOpt"><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="tpNear" checked style="width:20px;min-height:20px"> Solo vicini (segnale più forte di −70 dBm)</label>
+        <label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="tpHideV" checked style="width:20px;min-height:20px"> Nascondi Apple, Microsoft, Samsung, Google…</label>
+        <button class="btn sm" type="button" id="tpCopyB">Copia elenco</button></div><textarea id="tpDump" class="hide" rows="6" readonly></textarea>
       <div class="row">
         <div class="field"><label for="tpTf">Obiettivo a caldo anteriori (bar)</label><input id="tpTf" inputmode="decimal" placeholder="es. 2.00"></div>
         <div class="field"><label for="tpTr">Obiettivo a caldo posteriori (bar)</label><input id="tpTr" inputmode="decimal" placeholder="es. 1.90"></div>
@@ -566,8 +569,17 @@ function tpParse(e){const name=(e.device&&e.device.name)||e.name||'',atm=tpCfg()
   if(!out.length&&e.serviceData&&/^DJTPMS/i.test(name))for(const [,dv] of e.serviceData){const u=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);if(u.length>=6)out.push({proto:'DJTPMS',b:((u[4]<<8)|u[5])/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u})}
   return out[0]||null}
 function tpAdv(e){TP.nAdv=(TP.nAdv||0)+1;const id0=e.device&&e.device.id||e.id;if(id0){(TP.devs=TP.devs||new Set()).add(id0)}tpDiagLater();const id=id0;if(!id)return;const p=tpParse(e);const name=(e.device&&e.device.name)||e.name||'';
-  if(!p){if(!$('#tpAll').checked)return;const mf=e.manufacturerData?[...e.manufacturerData.entries()].map(([c,d])=>hex(mfrBytes(c,d))).join(' / '):'';TP.sens[id]={...(TP.sens[id]||{}),id,name:name||'?',proto:'sconosciuto',raw:mf,rssi:e.rssi,ms:Date.now(),unk:true};tpListLater();return}
+  if(!p){if(!$('#tpAll').checked)return;const mfE=e.manufacturerData?[...e.manufacturerData.entries()]:[],mf=mfE.map(([c,d])=>hex(mfrBytes(c,d))).join(' / ');
+    const sv=e.serviceData?[...e.serviceData.entries()].map(([u,d])=>shortU(u)+': '+hex(new Uint8Array(d.buffer,d.byteOffset,d.byteLength))).join(' / '):'',uu=(e.uuids||[]).map(shortU).join(' ');
+    const old=TP.sens[id]||{},raw=mf+'|'+sv,vend=mfE.map(([c])=>VEND[c]).find(Boolean)||'';
+    TP.sens[id]={...old,id,name:name||old.name||'?',proto:'sconosciuto',raw:mf,svc:sv,uuids:uu||old.uuids||'',vend,rssi:e.rssi,ms:Date.now(),unk:true,n:(old.n||0)+1,chg:(old.chg||0)+(old.last!=null&&old.last!==raw?1:0),last:raw};tpListLater();return}
   tpReading(id,{...p,name,rssi:e.rssi})}
+// costruttori Bluetooth comuni (non sono sensori di pressione)
+const VEND={0x004C:'Apple',0x0006:'Microsoft',0x0075:'Samsung',0x00E0:'Google',0x0087:'Garmin',0x012D:'Sony',0x0157:'Huami',0x038F:'Xiaomi',0x0059:'Nordic',0x02E5:'Espressif',0x0499:'Ruuvi',0x0171:'Amazon',0x0310:'SGL Italia'};
+const shortU=u=>{u=String(u).toLowerCase();const m=u.match(/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/);return m?m[1]:u};
+function tpCopy(){const L=Object.values(TP.sens).sort((a,b)=>(b.rssi??-999)-(a.rssi??-999)).slice(0,25);
+  const t=`R4 Live · ${new Date().toLocaleString('it-IT')} · ${TP.nAdv||0} pacchetti\n`+L.map(x=>`${x.name||'?'} | ${x.rssi} dBm | ${x.n||0} pacchetti, cambiati ${x.chg||0}${x.vend?' | '+x.vend:''}${x.uuids?' | uuid '+x.uuids:''}${x.raw?' | mfr '+x.raw:''}${x.svc?' | svc '+x.svc:''}${x.unk?'':' | '+x.proto+' '+(x.b!=null?x.b.toFixed(2)+' bar':'')}`).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Elenco copiato: incollalo nella chat'),()=>{const a=$('#tpDump');a.value=t;a.classList.remove('hide');a.select();toast('Seleziona e copia il testo qui sotto')})}
 function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:0,iv:null});
   if(s.ms&&s.b!=null){const d=(now-s.ms)/1000;if(d>0.3)s.iv=s.iv==null?d:s.iv*0.7+d*0.3}
   Object.assign(s,{name:p.name,proto:p.proto,b:p.b,c:p.c,bat:p.bat,rssi:p.rssi,raw:p.raw?hex(p.raw):'',ms:now,unk:false});s.n++;
@@ -589,9 +601,10 @@ function tpTiles(){$('#tpTiles').innerHTML=[0,1,2,3].map(w=>tpTileHtml(w,TP.last
   const n=TP.last.filter(Boolean).length;if(TP.scan||TP.sim)setChip('#stTp',n?`${n}/4 ruote · ${TP.sim?'simulazione':'in ascolto'}`:'In ascolto: nessun sensore abbinato',n===4?'ok':'warn')}
 function tpListLater(){clearTimeout(TP.lt);TP.lt=setTimeout(tpList,400)}
 function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='SELECT')return;
-  const L=Object.values(TP.sens).sort((x,y)=>(x.unk-y.unk)||(y.ms-x.ms)).slice(0,30);
+  const near=$('#tpNear')&&$('#tpNear').checked,hideV=$('#tpHideV')&&$('#tpHideV').checked;
+  const L=Object.values(TP.sens).filter(x=>!x.unk||((!near||(x.rssi??-999)>=-70)&&(!hideV||!x.vend))).sort((x,y)=>(x.unk-y.unk)||((y.rssi??-999)-(x.rssi??-999))).slice(0,30);
   el.innerHTML=L.length?L.map(s=>`<div class="it"><span><b>${esc(s.name||'?')}</b> <span class="sub">${esc(s.proto)} · ${esc(String(s.id).slice(-6))} · ${s.rssi!=null?s.rssi+' dBm':''}</span><br>
-    <span class="sub">${s.unk?esc(s.raw||''):(s.b!=null?s.b.toFixed(2)+' bar · '+(s.c!=null?Math.round(s.c)+' °C · ':'')+(s.iv?'ogni '+s.iv.toFixed(1)+' s · ':'')+s.n+' letture · batt. '+esc(s.bat||''):'')}</span>${!s.unk&&s.raw?`<br><span class="sub" style="font-size:11px">${esc(s.raw)}</span>`:''}</span>
+    <span class="sub">${s.unk?`${s.n||0} pacchetti${s.chg?' · <b style="color:var(--amb)">dati cambiati '+s.chg+' volte</b>':''}${s.vend?' · '+esc(s.vend):''}${s.uuids?' · uuid '+esc(s.uuids):''}${s.raw?'<br>mfr '+esc(s.raw):''}${s.svc?'<br>svc '+esc(s.svc):''}`:(s.b!=null?s.b.toFixed(2)+' bar · '+(s.c!=null?Math.round(s.c)+' °C · ':'')+(s.iv?'ogni '+s.iv.toFixed(1)+' s · ':'')+s.n+' letture · batt. '+esc(s.bat||''):'')}</span>${!s.unk&&s.raw?`<br><span class="sub" style="font-size:11px">${esc(s.raw)}</span>`:''}</span>
     ${s.unk?'':`<select data-tpid="${esc(s.id)}" style="width:auto"><option value="-1">Non usato</option>${TPW.map((n,i)=>`<option value="${i}" ${TP.map[s.id]===i?'selected':''}>${n}</option>`).join('')}</select>`}</div>`).join(''):'<div class="sub">Nessun sensore ancora: premi "Cerca sensori Bluetooth" con le ruote gonfie (molti sensori trasmettono solo sotto pressione e si svegliano quando la ruota gira).</div>'}
 function tpAssign(id,w){Object.keys(TP.map).forEach(k=>{if(TP.map[k]===w&&w>=0)delete TP.map[k]});if(w<0)delete TP.map[id];else TP.map[id]=w;lsSet('tpMap',Object.fromEntries(Object.entries(TP.map).filter(([k])=>!k.startsWith('SIM'))));
   if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+sn.b.toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
@@ -777,7 +790,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     saveStages();$('#stBulk').value='';toast(`${n} prove aggiunte${bad?`, ${bad} con coordinate da controllare`:''}`)}
   else if(b.id==='bDrive'){document.body.classList.toggle('drive');b.textContent=document.body.classList.contains('drive')?'Mostra impostazioni':'Solo cruscotto';if(document.body.classList.contains('drive')){const s=document.createElement('button');s.className='btn';s.id='bOut';s.textContent='Mostra impostazioni';s.style.cssText='position:fixed;right:10px;top:10px;z-index:5;min-height:40px;opacity:.7';document.body.appendChild(s)}}
   else if(b.id==='bOut'){document.body.classList.remove('drive');b.remove();$('#bDrive').textContent='Solo cruscotto'}
-  else if(b.id==='tpScan')tpScan();else if(b.id==='tpSim')tpSimToggle();
+  else if(b.id==='tpScan')tpScan();else if(b.id==='tpCopyB')tpCopy();else if(b.id==='tpSim')tpSimToggle();
   else if(b.dataset.tpw){TP.win=b.dataset.tpw;lsSet('tpWin',TP.win);document.querySelectorAll('[data-tpw]').forEach(x=>x.setAttribute('aria-pressed',x===b));tpDraw()}
   else if(b.id==='bSync')sbSync();
   else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bRSens')remoteSens();else if(b.id==='bRCal')remoteCal();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
@@ -790,7 +803,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='bRefSel'){remoteRef(t.value);return}
   if(t.dataset.tpid!=null){tpAssign(t.dataset.tpid,+t.value);return}
   if(['tpTf','tpTr','tpTol','tpAtm'].includes(t.id)){lsSet(t.id,t.value.trim().replace(',','.'));tpTiles();tpDraw();return}
-  if(t.id==='tpAll'){tpListLater();return}
+  if(t.id==='tpAll'||t.id==='tpNear'||t.id==='tpHideV'){tpListLater();return}
   if(t.id==='mount'){S.mount=t.value;lsSet('mount',S.mount);if(S.mount==='auto'){S.theta=null;S.alOk=false;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};setChip('#stAl','Si allinea guidando','warn')}else if(S.cal)applyMount();else setChip('#stAl','Premi Calibra a vettura ferma','warn');return}
   if(t.id==='autoOn'){S.auto=t.checked;lsSet('auto',S.auto);if(!S.auto)S.armed=null;return}
   if(t.dataset.sf){const st=S.stages.find(x=>x.id===t.dataset.sg);if(!st)return;const k=t.dataset.sf;
