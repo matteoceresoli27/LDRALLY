@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v17</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v18</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -560,19 +560,21 @@ const tpCfg=()=>({tf:tpNum('tpTf',NaN),tr:tpNum('tpTr',NaN),tol:tpNum('tpTol',0.
 const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(' ');
 // dati del costruttore come arriverebbero via radio: i primi due byte sono quelli che il browser usa come "company id"
 function mfrBytes(cid,dv){const u=new Uint8Array(2+dv.byteLength);u[0]=cid&255;u[1]=cid>>8;for(let i=0;i<dv.byteLength;i++)u[i+2]=dv.getUint8(i);return u}
-function tpParse(e){const name=(e.device&&e.device.name)||e.name||'',atm=tpCfg().atm,out=[];const mf=e.manufacturerData?[...e.manufacturerData.entries()]:[];
+// sensori MOMAN già riconosciuti: i loro pacchetti vanno letti anche quando manca il servizio fbb0
+TP.moman=new Set((()=>{try{return JSON.parse(localStorage.getItem('tpMoman')||'[]')}catch(_){return[]}})());
+function tpParse(e){const name=(e.device&&e.device.name)||e.name||'',atm=tpCfg().atm,out=[],did=e.device&&e.device.id||e.id;const mf=e.manufacturerData?[...e.manufacturerData.entries()]:[];
   const svc=(e.uuids||[]).map(String).join(' ').toLowerCase();
   for(const [cid,dv] of mf){const u=mfrBytes(cid,dv);
     if(/^DJTPMS/i.test(name)&&u.length>=6){const kpa=(u[4]<<8)|u[5];out.push({proto:'DJTPMS',b:kpa/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u});continue}
-    // MOMAN / Tyre King (servizio FBB0, 17 byte): pressione assoluta in decimi di kPa su 3 byte, temperatura in °C — formato ricavato dalle letture, da confermare
     // MOMAN / Tyre King (servizio FBB0, 17 byte). Ricavato da letture confrontate con Tyre King (1,2 bar = 37; 1,6 bar 22 °C = 52, 78):
     // pressione relativa ≈ 0,0267 bar per unità + 0,21 (passo ≈ 0,03 bar); temperatura = byte − 56 °C; batteria in mV. Da confermare con altri punti.
-    if(/fbb0/.test(svc)&&u.length===17&&cid!==0x0100){out.push({proto:'FBB0 MOMAN (da confermare)',b:u[3]*0.02667+0.2133,c:u[4]-56,bat:(((u[6]<<8)|u[7])/1000).toFixed(2)+' V',raw:u});continue}
+    if(u.length===17&&cid!==0x0100&&(/fbb0/.test(svc)||TP.moman.has(did))){if(did&&!TP.moman.has(did)){TP.moman.add(did);try{localStorage.setItem('tpMoman',JSON.stringify([...TP.moman]))}catch(_){}}out.push({proto:'FBB0 MOMAN (da confermare)',b:u[3]*0.02667+0.2133,c:u[4]-56,bat:(((u[6]<<8)|u[7])/1000).toFixed(2)+' V',raw:u});continue}
     if(cid===0x0100&&dv.byteLength>=15){out.push({proto:'FBB0',b:dv.getUint32(6,true)/1e5,c:dv.getInt32(10,true)/100,bat:dv.getUint8(14)+'%',raw:u});continue}
     if((name==='BR'||/27a5/.test(svc))&&u.length>=5){const psi=((u[3]<<8)|u[4])/10;out.push({proto:'BR',b:psi*0.0689476-atm,c:u[2],bat:u[1]/10+' V',raw:u});continue}}
   if(!out.length&&e.serviceData&&/^DJTPMS/i.test(name))for(const [,dv] of e.serviceData){const u=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);if(u.length>=6)out.push({proto:'DJTPMS',b:((u[4]<<8)|u[5])/100-atm,c:u[3]>127?u[3]-256:u[3],bat:u[2]/10+' V',raw:u})}
   return out[0]||null}
 function tpAdv(e){TP.nAdv=(TP.nAdv||0)+1;const id0=e.device&&e.device.id||e.id;if(id0){(TP.devs=TP.devs||new Set()).add(id0)}tpDiagLater();const id=id0;if(!id)return;const p=tpParse(e);const name=(e.device&&e.device.name)||e.name||'';
+  if(!p&&TP.sens[id]&&!TP.sens[id].unk){const s=TP.sens[id];s.nUnp=(s.nUnp||0)+1;s.lastUnp=(e.manufacturerData?[...e.manufacturerData.entries()]:[]).map(([c,d])=>hex(mfrBytes(c,d))).join(' / ')||'(senza dati produttore)';s.msUnp=Date.now();tpListLater();return}
   if(!p){if(!$('#tpAll').checked)return;const mfE=e.manufacturerData?[...e.manufacturerData.entries()]:[],mf=mfE.map(([c,d])=>hex(mfrBytes(c,d))).join(' / ');
     const sv=e.serviceData?[...e.serviceData.entries()].map(([u,d])=>shortU(u)+': '+hex(new Uint8Array(d.buffer,d.byteOffset,d.byteLength))).join(' / '):'',uu=(e.uuids||[]).map(shortU).join(' ');
     const old=TP.sens[id]||{},raw=mf+'|'+sv,vend=mfE.map(([c])=>VEND[c]).find(Boolean)||'';
@@ -582,7 +584,7 @@ function tpAdv(e){TP.nAdv=(TP.nAdv||0)+1;const id0=e.device&&e.device.id||e.id;i
 const VEND={0x004C:'Apple',0x0006:'Microsoft',0x0075:'Samsung',0x00E0:'Google',0x0087:'Garmin',0x012D:'Sony',0x0157:'Huami',0x038F:'Xiaomi',0x0059:'Nordic',0x02E5:'Espressif',0x0499:'Ruuvi',0x0171:'Amazon',0x0310:'SGL Italia'};
 const shortU=u=>{u=String(u).toLowerCase();const m=u.match(/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/);return m?m[1]:u};
 function tpCopy(){const L=Object.values(TP.sens).sort((a,b)=>(b.rssi??-999)-(a.rssi??-999)).slice(0,25);
-  const t=`R4 Live · ${new Date().toLocaleString('it-IT')} · ${TP.nAdv||0} pacchetti\n`+L.map(x=>`${x.name||'?'} | ${x.rssi} dBm | ${x.n||0} pacchetti, cambiati ${x.chg||0}${x.vend?' | '+x.vend:''}${x.uuids?' | uuid '+x.uuids:''}${x.raw?' | mfr '+x.raw:''}${x.svc?' | svc '+x.svc:''}${x.unk?'':' | '+x.proto+' '+(x.b!=null?x.b.toFixed(2)+' bar':'')}`).join('\n');
+  const t=`R4 Live · ${new Date().toLocaleString('it-IT')} · ${TP.nAdv||0} pacchetti\n`+L.map(x=>`${x.name||'?'} | ${x.rssi} dBm | ${x.n||0} pacchetti, cambiati ${x.chg||0}${x.vend?' | '+x.vend:''}${x.uuids?' | uuid '+x.uuids:''}${x.raw?' | mfr '+x.raw:''}${x.svc?' | svc '+x.svc:''}${x.unk?'':' | '+x.proto+' '+(x.b!=null?x.b.toFixed(2)+' bar':'')+' | ultimo '+Math.round((Date.now()-x.ms)/1000)+' s fa'}${x.nUnp?' | NON letti '+x.nUnp+': '+x.lastUnp:''}`).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Elenco copiato: incollalo nella chat'),()=>{const a=$('#tpDump');a.value=t;a.classList.remove('hide');a.select();toast('Seleziona e copia il testo qui sotto')})}
 function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:0,iv:null});
   if(s.ms&&s.b!=null){const d=(now-s.ms)/1000;if(d>0.3)s.iv=s.iv==null?d:s.iv*0.7+d*0.3}
@@ -596,7 +598,7 @@ function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:
   tpTiles();tpDraw();tpListLater();pubNow()}
 function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;r.tp=TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c])}
 function tpState(w){const L=TP.last[w];if(!L)return{cls:'',t:'nessun dato'};const cf=tpCfg(),tg=w<2?cf.tf:cf.tr,age=(Date.now()-L.ms)/1000;
-  if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>120)return{cls:'old',t:'dato vecchio'};
+  if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>300)return{cls:'old',t:'dato vecchio'};
   if(isNaN(tg))return{cls:'',t:''};const d=L.b-tg,a=Math.abs(d);return{cls:a<=cf.tol?'ok':a<=2*cf.tol?'warn':'bad',t:(d>=0?'+':'−')+Math.abs(d).toFixed(2)+' su '+tg.toFixed(2)}}
 function tpTileHtml(w,L,st){const age=L?Math.round((Date.now()-L.ms)/1000):null;
   return `<div class="tpt ${st.cls}" style="border-left-color:${TPC[w]}"><span class="lbl tph"><span>${TPW[w]}</span><span>${L&&L.c!=null?Math.round(L.c)+' °C':''}${age!=null&&age>=10?' · '+(age<60?age+' s fa':Math.round(age/60)+' min fa'):''}</span></span><b>${L?L.b.toFixed(2):'–.––'}<small> bar</small></b>
@@ -608,7 +610,7 @@ function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeEle
   const near=$('#tpNear')&&$('#tpNear').checked,hideV=$('#tpHideV')&&$('#tpHideV').checked;
   const L=Object.values(TP.sens).filter(x=>!x.unk||((!near||(x.rssi??-999)>=-70)&&(!hideV||!x.vend))).sort((x,y)=>(x.unk-y.unk)||((y.rssi??-999)-(x.rssi??-999))).slice(0,30);
   el.innerHTML=L.length?L.map(s=>`<div class="it"><span><b>${esc(s.name||'?')}</b> <span class="sub">${esc(s.proto)} · ${esc(String(s.id).slice(-6))} · ${s.rssi!=null?s.rssi+' dBm':''}</span><br>
-    <span class="sub">${s.unk?`${s.n||0} pacchetti${s.chg?' · <b style="color:var(--amb)">dati cambiati '+s.chg+' volte</b>':''}${s.vend?' · '+esc(s.vend):''}${s.uuids?' · uuid '+esc(s.uuids):''}${s.raw?'<br>mfr '+esc(s.raw):''}${s.svc?'<br>svc '+esc(s.svc):''}`:(s.b!=null?s.b.toFixed(2)+' bar · '+(s.c!=null?Math.round(s.c)+' °C · ':'')+(s.iv?'ogni '+s.iv.toFixed(1)+' s · ':'')+s.n+' letture · batt. '+esc(s.bat||''):'')}</span>${!s.unk&&s.raw?`<br><span class="sub" style="font-size:11px">${esc(s.raw)}</span>`:''}</span>
+    <span class="sub">${s.unk?`${s.n||0} pacchetti${s.chg?' · <b style="color:var(--amb)">dati cambiati '+s.chg+' volte</b>':''}${s.vend?' · '+esc(s.vend):''}${s.uuids?' · uuid '+esc(s.uuids):''}${s.raw?'<br>mfr '+esc(s.raw):''}${s.svc?'<br>svc '+esc(s.svc):''}`:(s.b!=null?s.b.toFixed(2)+' bar · '+(s.c!=null?Math.round(s.c)+' °C · ':'')+(s.iv?'ogni '+s.iv.toFixed(1)+' s · ':'')+s.n+' letture · ultima '+Math.round((Date.now()-s.ms)/1000)+' s fa · batt. '+esc(s.bat||''):'')+(s.nUnp?`<br><b style="color:var(--amb)">${s.nUnp} pacchetti NON letti</b> (ultimo ${Math.round((Date.now()-s.msUnp)/1000)} s fa): ${esc(s.lastUnp)}`:'')}</span>${!s.unk&&s.raw?`<br><span class="sub" style="font-size:11px">${esc(s.raw)}</span>`:''}</span>
     ${s.unk?'':`<select data-tpid="${esc(s.id)}" style="width:auto"><option value="-1">Non usato</option>${TPW.map((n,i)=>`<option value="${i}" ${TP.map[s.id]===i?'selected':''}>${n}</option>`).join('')}</select>`}</div>`).join(''):'<div class="sub">Nessun sensore ancora: premi "Cerca sensori Bluetooth" con le ruote gonfie (molti sensori trasmettono solo sotto pressione e si svegliano quando la ruota gira).</div>'}
 function tpAssign(id,w){Object.keys(TP.map).forEach(k=>{if(TP.map[k]===w&&w>=0)delete TP.map[k]});if(w<0)delete TP.map[id];else TP.map[id]=w;lsSet('tpMap',Object.fromEntries(Object.entries(TP.map).filter(([k])=>!k.startsWith('SIM'))));
   if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+sn.b.toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
