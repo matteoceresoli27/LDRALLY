@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v26</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v27</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -689,7 +689,10 @@ async function tpAnalyze(id){let r=(await allSess()).find(x=>x.id===+id);if(!r)r
     if(cur!=null){const t=Math.max(0,Math.min(t1,(cur-L)/(W-L-R)*t1));x.strokeStyle='#fff';x.beginPath();x.moveTo(X(t),T);x.lineTo(X(t),H-B);x.stroke();
       box.querySelector('#tpaCur').innerHTML=tfmt(t)+' · '+per.map((P,w)=>{const q=P.filter(p=>p[0]<=t).pop();return`<span style="color:${TPC[w]}">${TPW[w]} ${q?q[2].toFixed(2):'–'}</span>`}).join(' · ')}};
   draw(null);const mv=e=>{const b=cv.getBoundingClientRect();draw(e.clientX-b.left)};cv.addEventListener('pointermove',mv);cv.addEventListener('pointerdown',mv)}
-function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;r.tp=TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c])}
+function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;
+  // ultima lettura di ogni ruota prima del via (se c'è), messa a t=0: così il CSV ha sempre un valore anche se il sensore non ha ancora trasmesso
+  const pre=[0,1,2,3].map(w=>{const L=TP.hist.filter(x=>x.w===w&&!x.sim&&x.ms+off<r.t0);return L.length?L[L.length-1]:null}).filter(Boolean).map(x=>[0,x.w,x.b,x.c]);
+  r.tp=pre.concat(TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c]))}
 function tpState(w){const L=TP.last[w];if(!L)return{cls:'',t:'nessun dato'};const cf=tpCfg(),tg=w<2?cf.tf:cf.tr,age=(Date.now()-L.ms)/1000;
   if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>300)return{cls:'old',t:'dato vecchio'};
   if(isNaN(tg))return{cls:'',t:''};const d=L.b-tg,a=Math.abs(d);return{cls:a<=cf.tol?'ok':a<=2*cf.tol?'warn':'bad',t:(d>=0?'+':'−')+Math.abs(d).toFixed(2)+' su '+tg.toFixed(2)}}
@@ -920,7 +923,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navig
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;const go=()=>{if(S.rec){setTimeout(go,5000);return}location.reload()};go()})}
-window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
+window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze,tpSeed};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
 </script>
 </body></html>
