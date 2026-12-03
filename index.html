@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v31</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v33</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -375,9 +375,12 @@ function calibrate(){if(!S.sens){toast('Avvia prima i sensori');return}S.calib=[
 /* ---------- registrazione e cronometro ---------- */
 // ogni campione va in un buffer di 15 s: così la registrazione automatica parte dal vero istante dello scatto
 // velocità "fusa": fra due punti GPS integra l'accelerazione longitudinale (se gli assi sono allineati), al punto GPS successivo si riallinea al GPS
-function fuse(now){const g=S.gps;if(!g){S.vf=null;return null}const F=S.fz||(S.fz={});const dt=F.t?(now-F.t)/1000:0;F.t=now;
-  if(S.vf==null||F.fix!==g.t){const age=(now-(S.lastFix?S.lastFix.pt:now))/1000;S.vf=S.vf==null||age>1.5?g.v:S.vf+0.7*(g.v-S.vf);F.fix=g.t;F.d=0}
-  else if(dt>0&&dt<0.5){const aligned=S.cal&&S.theta!=null&&S.alOk!==false,age=(now-S.lastFix.pt)/1000;if(aligned&&age<1.6)S.vf=Math.max(0,S.vf+S.gl*G*dt)}
+function fuse(now){const g=S.gps;if(!g){S.vf=null;return null}const F=S.fz||(S.fz={b:0});const dt=F.t?(now-F.t)/1000:0;F.t=now;F.nf=false;
+  if(S.vf==null||F.fix!==g.t){
+    // nuovo punto GPS: misura di quanto la stima si era allontanata dal GPS e corregge lo sbilanciamento dell'accelerometro (F.b, m/s²)
+    if(S.vf!=null&&F.ft&&F.int){const T=(now-F.ft)/1000;if(T>0.3&&T<2.5)F.b=Math.max(-8,Math.min(8,F.b+0.6*(S.vf-g.v)/T))}
+    S.vf=g.v;F.fix=g.t;F.ft=now;F.d=0;F.int=false;F.nf=true}
+  else if(dt>0&&dt<0.5){const aligned=S.cal&&S.theta!=null&&S.alOk!==false,age=(now-S.lastFix.pt)/1000;if(aligned&&age<1.6){S.vf=Math.max(0,S.vf+(S.gl*G-F.b)*dt);F.int=true}}
   if(dt>0&&dt<0.5)F.d+=S.vf*dt;
   // posizione stimata: dall'ultimo punto GPS lungo la direzione di marcia
   let lat=g.lat,lon=g.lon;const age=(now-(S.lastFix?S.lastFix.pt:now))/1000;if(F.d>0&&age<1.6&&g.h!=null){const h=rad(g.h);lat+=F.d*Math.cos(h)/111320;lon+=F.d*Math.sin(h)/(111320*Math.cos(rad(g.lat)))}
@@ -385,16 +388,39 @@ function fuse(now){const g=S.gps;if(!g){S.vf=null;return null}const F=S.fz||(S.f
 function logRow(){const g=S.gps,now=performance.now(),f=g?fuse(now):null,x={pt:now,lat:f?f.lat:null,lon:f?f.lon:null,v:f?f.v*3.6:null,h:g?(g.h||0):null,gl:S.gl,gt:S.gt,gv:S.gv};
   if(S.rec&&S.lastDT&&f){const dt=(x.pt-S.lastDT)/1000;if(dt>0&&dt<3)S.dist+=f.v*dt}S.lastDT=x.pt;
   S.pre.push(x);while(S.pre.length&&x.pt-S.pre[0].pt>15000)S.pre.shift();if(S.rec)recRow(x)}
-function recRow(x){const r=S.rec;r.rows.push([+((x.pt-r.t0)/1000).toFixed(3),x.lat!=null?+x.lat.toFixed(7):'',x.lon!=null?+x.lon.toFixed(7):'',x.v!=null?+x.v.toFixed(2):'',x.h!=null?+x.h.toFixed(1):'',+S.dist.toFixed(1),+x.gl.toFixed(3),+x.gt.toFixed(3),+x.gv.toFixed(3),
+function recRow(x){const r=S.rec;if(S.fz&&S.fz.nf)(r.fx=r.fx||[]).push(r.rows.length);r.rows.push([+((x.pt-r.t0)/1000).toFixed(3),x.lat!=null?+x.lat.toFixed(7):'',x.lon!=null?+x.lon.toFixed(7):'',x.v!=null?+x.v.toFixed(2):'',x.h!=null?+x.h.toFixed(1):'',+S.dist.toFixed(1),+x.gl.toFixed(3),+x.gt.toFixed(3),+x.gv.toFixed(3),
   r.mode==='laps'?(r.lastCross==null?0:r.laps.length+1):r.splits.length+1])}
 function startRec(o={}){if(!S.sens){toast('Avvia prima i sensori');return}let st=o.stage;
   if(!st&&S.tm==='ps'&&S.gps&&S.stages.length){let b=null;S.stages.forEach(x=>{if(!x.s)return;const d=hav(S.gps.lat,S.gps.lon,x.s.lat,x.s.lon);if(d<150&&(!b||d<b.d))b={x,d}});if(b){st=b.x;toast('Collegata a '+st.name)}}
   S.rec={id:Date.now(),name:st?st.name:($('#sName').value.trim()||'Sessione'),pass:st?String(passFor(st.name)):$('#sPass').value,mode:st?'ps':S.tm,stage:st?st.id:null,t0:o.t0||performance.now(),lastLog:0,rows:[],laps:[],splits:[],lastCross:null,ev:[o.how||(st?'REC manuale vicino al via':'REC manuale')],date:new Date().toISOString()};
   S.dist=0;S.max={br:0,la:0};S.armed=null;S.trace=[];S.corners=[];S.cn={max:0,min:Infinity};S.delta=null;S.refIdx=0;if(st&&$('#refAuto').checked)autoRef(st.name);if(o.t0)S.pre.filter(x=>x.pt>=o.t0).forEach(recRow);tpSeed(S.rec);
   $('#bRec').textContent='■ STOP';$('#bRec').classList.add('on');}
-function stopRec(tEnd){const r=S.rec;if(!r)return;S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
+// toglie l'effetto "dente di sega": in ogni intervallo fra due punti GPS la velocità viene corretta in modo lineare per arrivare esattamente al punto GPS successivo; poi ricalcola la distanza
+function rebuildSpd(R,iT,iV,iD,iH,iLa,iLo){const n=R.length;if(n<50)return 0;const T=R.map(r=>+r[iT]),v=R.map(r=>+r[iV]),D=v.map((x,i)=>i?x-v[i-1]:0);
+  const med=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]};const dur=T[n-1]-T[0];const scan=useH=>{const fx=[0];for(let i=1;i<n;i++){if(T[i]-T[fx[fx.length-1]]<0.5)continue;let f=false;
+    if(useH)f=isFinite(+R[i][iH])&&+R[i][iH]!==+R[i-1][iH];
+    else if(i>=3&&i<n-3&&v[i-1]>0.5){const nb=[D[i-3],D[i-2],D[i-1],D[i+1],D[i+2],D[i+3]].filter(isFinite);if(nb.length>=4){const m=med(nb);f=Math.abs(D[i]-m)>Math.max(2.5,6*med(nb.map(x=>Math.abs(x-m)))+0.5)}}
+    if(f)fx.push(i)}return fx};
+  let fx=iH>=0?scan(true):[0];if(fx.length<dur*0.5)fx=scan(false);
+  if(fx[fx.length-1]!==n-1)fx.push(n-1);
+  if(fx.length<Math.max(5,dur*0.4)||n/fx.length<2.5)return 0;
+  const x=fx.map(i=>T[i]),y=fx.map(i=>Math.max(0,v[i])),m=fx.length,h=[],s=[];for(let k=0;k<m-1;k++){h[k]=x[k+1]-x[k];s[k]=(y[k+1]-y[k])/h[k]}
+  const d=new Array(m).fill(0);for(let k=1;k<m-1;k++){if(s[k-1]*s[k]>0){const w1=2*h[k]+h[k-1],w2=h[k]+2*h[k-1];d[k]=(w1+w2)/(w1/s[k-1]+w2/s[k])}}
+  d[0]=s[0]||0;d[m-1]=s[m-2]||0;
+  for(let k=0;k<m-1;k++){const a=fx[k],b=fx[k+1];
+    for(let j=a;j<=b;j++){const u=(T[j]-x[k])/h[k],u2=u*u,u3=u2*u;
+      R[j][iV]=Math.max(0,+((2*u3-3*u2+1)*y[k]+(u3-2*u2+u)*h[k]*d[k]+(-2*u3+3*u2)*y[k+1]+(u3-u2)*h[k]*d[k+1]).toFixed(2));
+      if(iLa>=0&&j>a&&j<b&&h[k]<3){for(const c of [iLa,iLo])R[j][c]=+(+R[a][c]+(+R[b][c]-+R[a][c])*u).toFixed(7)}}}
+  if(iD>=0){let dd=+R[0][iD]||0;for(let j=1;j<n;j++){const dt=T[j]-T[j-1];if(dt>0&&dt<3)dd+=(+R[j][iV]+ +R[j-1][iV])/2/3.6*dt;R[j][iD]=+dd.toFixed(1)}}
+  return fx.length}
+function deSaw(rows,fx,iT,iV,iD){if(!fx||fx.length<3)return 0;let n=0;
+  for(let k=0;k+1<fx.length;k++){const a=fx[k],b=fx[k+1];if(b-a<3)continue;const ta=+rows[a][iT],tb=+rows[b][iT],v1=+rows[b][iV],p1=+rows[b-1][iV],p2=+rows[b-2][iV];if(!(tb>ta)||!isFinite(v1)||!isFinite(p1))continue;
+    const pred=p1+(isFinite(p2)?(p1-p2):0),err=pred-v1;for(let j=a+1;j<b;j++){const v=+rows[j][iV];if(isFinite(v))rows[j][iV]=+Math.max(0,v-err*(+rows[j][iT]-ta)/(tb-ta)).toFixed(2)}n++}
+  if(iD>=0){let d=+rows[0][iD]||0;for(let j=1;j<rows.length;j++){const dt=+rows[j][iT]-+rows[j-1][iT],va=+rows[j][iV],vb=+rows[j-1][iV];if(dt>0&&dt<3&&isFinite(va)&&isFinite(vb))d+=(va+vb)/2/3.6*dt;rows[j][iD]=+d.toFixed(1)}}
+  return n}
+function stopRec(tEnd){const r=S.rec;if(!r)return;try{rebuildSpd(r.rows,0,3,5,4,1,2)||deSaw(r.rows,r.fx,0,3,5)}catch(e){}S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
   r.dur=tEnd!=null?tEnd:(performance.now()-r.t0)/1000;r.ev.push((tEnd!=null?'arrivo automatico ':'STOP manuale ')+r.dur.toFixed(2));if(r.stage){S.away=S.away||{};S.away[r.stage]=false}if(tEnd!=null)r.rows=r.rows.filter(x=>x[0]<=tEnd+0.05);
-  if(r.stage&&r.splits.length){const last=r.splits[r.splits.length-1];if(r.dur-last>5)r.laps.push(r.dur-last)}if(r.stage)r.time=r.dur;r.dist=S.dist;r.vmax=Math.max(0,...r.rows.map(x=>+x[3]||0));delete r.lastLog;
+  if(r.stage&&r.splits.length){const last=r.splits[r.splits.length-1];if(r.dur-last>5)r.laps.push(r.dur-last)}if(r.stage)r.time=r.dur;r.dist=r.rows.length&&isFinite(+r.rows[r.rows.length-1][5])?+r.rows[r.rows.length-1][5]:S.dist;delete r.fx;r.vmax=Math.max(0,...r.rows.map(x=>+x[3]||0));delete r.lastLog;
   TP.lastRec=[r.t0-(performance.now()-Date.now()),Date.now()];saveSess(r).then(listSess);toast('Sessione salvata: '+r.name);pubNow(true)}
 function lapCheck(old){autoCheck(old);const r=S.rec,g=S.gps,f=S.fin;if(!r||!g||!f||r.stage)return;const d=hav(g.lat,g.lon,f.lat,f.lon),now=(performance.now()-r.t0)/1000;
   const ok=d<30&&Math.abs(angd(g.h,f.h))<75;
@@ -996,7 +1022,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navig
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;const go=()=>{if(S.rec){setTimeout(go,5000);return}location.reload()};go()})}
-window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze,tpSeed};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
+window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze,tpSeed,allSess};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
 </script>
 </body></html>
