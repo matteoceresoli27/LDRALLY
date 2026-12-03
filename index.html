@@ -148,10 +148,21 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v27</small></h1>
-  <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v30</small></h1>
+  <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
+<div class="setv hide" id="psView">
+  <div class="card setup" id="libCard"><div class="row" style="justify-content:space-between;align-items:center"><b>Magazzino PS</b><span class="sub" id="libCount"></span></div>
+    <div class="note">Tutte le prove con le coordinate, divise per rally. "Usa" copia la prova fra quelle attive di oggi (in basso): la partenza automatica lavora su quelle. Il magazzino è condiviso nel cloud con l'assistenza.</div>
+    <div class="row" style="gap:8px"><input id="libQ" placeholder="Cerca per nome o rally" style="flex:1 1 220px"><button class="btn" type="button" id="libNew">+ Nuova PS</button></div>
+    <div class="list" id="libList"></div>
+    <details><summary>Salva nel magazzino le prove attive</summary><div class="row" style="gap:8px;margin-top:6px"><input id="libRally" placeholder="Rally / evento (es. Rally del Ciocco 2027)" style="flex:1 1 260px"><button class="btn" type="button" id="libFromAct">Salva tutte</button></div></details>
+    <details><summary>Incolla un elenco nel magazzino</summary><textarea id="libBulk" rows="4" placeholder="Rally del Ciocco; PS1 Monte Alto; 44.123456, 10.987654; ; 44.150000, 10.960000; 0"></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn" type="button" id="libBulkGo">Aggiungi al magazzino</button></div>
+      <div class="note">Una prova per riga: rally ; nome ; inizio ; giro ; fine ; giri previsti.</div></details></div>
+  <div id="psAct"></div>
+</div>
 <section id="car">
 <div class="cock" id="carDash">
   <div class="a-st"><div class="chips"><span class="chip" id="stGps">GPS spento</span><span class="chip" id="stImu">Sensori spenti</span><span class="chip" id="stAl">Assi non allineati</span><span class="chip" id="stLive">Live spento</span><span class="chip" id="stCloud">Cloud</span><span class="chip" id="stPs">Nessuna prova</span><span class="chip" id="stTp">Pressioni spente</span></div></div>
@@ -226,7 +237,7 @@ body.drive .setup{display:none}
     <div class="row"><div class="field"><label for="sbUrl">Cloud Supabase · indirizzo</label><input id="sbUrl" placeholder="https://xxxx.supabase.co"></div>
       <div class="field"><label for="sbKey">Cloud Supabase · chiave pubblica (anon)</label><input id="sbKey"></div><button class="btn" type="button" id="bSync">Sincronizza ora</button></div>
     <div class="row"><div class="field"><label for="lCode">Codice squadra</label><input id="lCode" autocomplete="off"></div>
-      <div class="field" style="flex:0 1 160px"><label for="lMs">Invio ogni</label><select id="lMs"><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
+      <div class="field" style="flex:0 1 160px"><label for="lMs">Invio ogni</label><select id="lMs"><option value="100">0,1 s</option><option value="200">0,2 s</option><option value="500">0,5 s</option><option value="1000">1 s</option><option value="2000">2 s</option></select></div>
       <button class="btn" type="button" id="bLive">Attiva diretta</button></div>
     <div class="field"><label for="lBroker">Server</label><input id="lBroker"></div>
     <div class="note">In assistenza aprite R4 Live, scegliete "Assistenza" e inserite lo stesso codice. I dati passano da un server MQTT pubblico: chi conosce il codice può vederli, quindi usate un codice lungo e non banale.</div>
@@ -312,11 +323,11 @@ function basis(g){const m=Math.hypot(...g),n=g.map(x=>x/m),t=Math.abs(n[0])<.9?[
 function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const r=[a.x,a.y,a.z];S.mcount=(S.mcount||0)+1;
   if(!S.imuSeen){S.imuSeen=true;setChip('#stImu','Sensori attivi','ok')}
   if(S.calib){S.calib.push(r);return}
-  if(!S.cal){const t=performance.now();if(t-(S.lastLog||0)>=50){S.lastLog=t;logRow()}return}const c=S.cal,d=[r[0]-c.g[0],r[1]-c.g[1],r[2]-c.g[2]];
+  if(!S.cal){const t=performance.now();if(t-(S.lastLog||0)>=100){S.lastLog=t;logRow()}return}const c=S.cal,d=[r[0]-c.g[0],r[1]-c.g[1],r[2]-c.g[2]];
   const u=d[0]*c.e1[0]+d[1]*c.e1[1]+d[2]*c.e1[2],v=d[0]*c.e2[0]+d[1]*c.e2[1]+d[2]*c.e2[2],w=d[0]*c.n[0]+d[1]*c.n[1]+d[2]*c.n[2];
   S.acc.u+=u;S.acc.v+=v;S.acc.n++;
   if(S.theta!=null){const co=Math.cos(S.theta),si=Math.sin(S.theta),gl=(u*co+v*si)/G,gt=S.latSign*(-u*si+v*co)/G,k=.25;S.gl+=k*(gl-S.gl);S.gt+=k*(gt-S.gt);S.gv+=k*(w/G-S.gv)}
-  const t=performance.now();if(t-(S.lastLog||0)>=50){S.lastLog=t;logRow()}}
+  const t=performance.now();if(t-(S.lastLog||0)>=100){S.lastLog=t;logRow()}}
 function onGps(p){const c=p.coords,t=p.timestamp/1000;let v=c.speed;const pr=S.prev;
   setChip('#stGps',c.accuracy>50?`Posizione approssimativa ±${Math.round(c.accuracy)} m: attiva la posizione precisa`:`GPS ±${Math.round(c.accuracy)} m`,c.accuracy<=10?'ok':c.accuracy<=25?'warn':'bad');
   if(c.accuracy>50){S.gps=null;S.prev=null;return}
@@ -363,8 +374,16 @@ function calibrate(){if(!S.sens){toast('Avvia prima i sensori');return}S.calib=[
 
 /* ---------- registrazione e cronometro ---------- */
 // ogni campione va in un buffer di 15 s: così la registrazione automatica parte dal vero istante dello scatto
-function logRow(){const g=S.gps,x={pt:performance.now(),lat:g?g.lat:null,lon:g?g.lon:null,v:g?g.v*3.6:null,h:g?(g.h||0):null,gl:S.gl,gt:S.gt,gv:S.gv};
-  if(S.rec&&S.lastDT&&g){const dt=(x.pt-S.lastDT)/1000;if(dt>0&&dt<3)S.dist+=g.v*dt}S.lastDT=x.pt;
+// velocità "fusa": fra due punti GPS integra l'accelerazione longitudinale (se gli assi sono allineati), al punto GPS successivo si riallinea al GPS
+function fuse(now){const g=S.gps;if(!g){S.vf=null;return null}const F=S.fz||(S.fz={});const dt=F.t?(now-F.t)/1000:0;F.t=now;
+  if(S.vf==null||F.fix!==g.t){const age=(now-(S.lastFix?S.lastFix.pt:now))/1000;S.vf=S.vf==null||age>1.5?g.v:S.vf+0.7*(g.v-S.vf);F.fix=g.t;F.d=0}
+  else if(dt>0&&dt<0.5){const aligned=S.cal&&S.theta!=null&&S.alOk!==false,age=(now-S.lastFix.pt)/1000;if(aligned&&age<1.6)S.vf=Math.max(0,S.vf+S.gl*G*dt)}
+  if(dt>0&&dt<0.5)F.d+=S.vf*dt;
+  // posizione stimata: dall'ultimo punto GPS lungo la direzione di marcia
+  let lat=g.lat,lon=g.lon;const age=(now-(S.lastFix?S.lastFix.pt:now))/1000;if(F.d>0&&age<1.6&&g.h!=null){const h=rad(g.h);lat+=F.d*Math.cos(h)/111320;lon+=F.d*Math.sin(h)/(111320*Math.cos(rad(g.lat)))}
+  return{v:S.vf,lat,lon}}
+function logRow(){const g=S.gps,now=performance.now(),f=g?fuse(now):null,x={pt:now,lat:f?f.lat:null,lon:f?f.lon:null,v:f?f.v*3.6:null,h:g?(g.h||0):null,gl:S.gl,gt:S.gt,gv:S.gv};
+  if(S.rec&&S.lastDT&&f){const dt=(x.pt-S.lastDT)/1000;if(dt>0&&dt<3)S.dist+=f.v*dt}S.lastDT=x.pt;
   S.pre.push(x);while(S.pre.length&&x.pt-S.pre[0].pt>15000)S.pre.shift();if(S.rec)recRow(x)}
 function recRow(x){const r=S.rec;r.rows.push([+((x.pt-r.t0)/1000).toFixed(3),x.lat!=null?+x.lat.toFixed(7):'',x.lon!=null?+x.lon.toFixed(7):'',x.v!=null?+x.v.toFixed(2):'',x.h!=null?+x.h.toFixed(1):'',+S.dist.toFixed(1),+x.gl.toFixed(3),+x.gt.toFixed(3),+x.gv.toFixed(3),
   r.mode==='laps'?(r.lastCross==null?0:r.laps.length+1):r.splits.length+1])}
@@ -397,11 +416,47 @@ const fmtC=p=>p?p.lat.toFixed(6)+', '+p.lon.toFixed(6):'';
 const sameP=(a,b)=>a&&b&&hav(a.lat,a.lon,b.lat,b.lon)<40;
 function passFor(name){const today=new Date().toDateString();return (S.sessAll||[]).filter(x=>x.name===name&&new Date(x.date).toDateString()===today).length+1}
 function saveStages(){const snap=S.stSnap||{},now={};S.stages.forEach(st=>{now[st.id]=JSON.stringify(st);if(snap[st.id]!==now[st.id])markDirty('stage',st.id)});Object.keys(snap).forEach(id=>{if(!now[id])markDirty('stage',id)});S.stSnap=now;lsSet('stages',S.stages);stagesSafeUI()}
+// ---------- Magazzino PS (archivio di tutte le prove con coordinate) ----------
+const LIB={items:ls('stLib',[]),snap:null,edit:null,q:''};
+function saveLib(){const snap=LIB.snap||{},now={};LIB.items.forEach(x=>{now[x.id]=JSON.stringify(x);if(snap[x.id]!==now[x.id])markDirty('stage',x.id)});Object.keys(snap).forEach(id=>{if(!now[id])markDirty('stage',id)});LIB.snap=now;lsSet('stLib',LIB.items);libUI()}
+LIB.snap={};LIB.items.forEach(x=>LIB.snap[x.id]=JSON.stringify(x));
+const libKey=x=>(String(x.rally||'').trim().toLowerCase()+'|'+String(x.name||'').trim().toLowerCase());
+function libAdd(o){const k=libKey(o),i=LIB.items.findIndex(x=>libKey(x)===k);const it={id:i>=0?LIB.items[i].id:'lib_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),rally:String(o.rally||'').trim(),name:String(o.name||'PS').trim(),s:o.s||null,l:o.l||null,f:o.f||null,n:o.n||'',upd:Date.now()};if(i>=0)LIB.items[i]=it;else LIB.items.push(it);return i>=0?'agg':'new'}
+function libUse(it){const i=S.stages.findIndex(x=>x.name.trim().toLowerCase()===it.name.trim().toLowerCase());const st={id:i>=0?S.stages[i].id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:it.name,s:it.s,l:it.l,f:it.f,n:it.n||''};if(i>=0)S.stages[i]=st;else S.stages.push(st);return i>=0}
+function libUI(){const el=$('#libList');if(!el)return;const q=(LIB.q||'').trim().toLowerCase();const L=LIB.items.filter(x=>!q||(x.name+' '+x.rally).toLowerCase().includes(q));
+  $('#libCount').textContent=LIB.items.length?LIB.items.length+' prove':'';
+  const groups={};L.forEach(x=>{const g=x.rally||'Senza rally';(groups[g]=groups[g]||[]).push(x)});
+  const ok=p=>p?'✓':'—',km=x=>{if(!x.s||!x.f)return'';const d=hav(x.s.lat,x.s.lon,x.f.lat,x.f.lon)/1000;return d<0.05?'via e arrivo coincidono':d.toFixed(1)+' km in linea d\'aria'};
+  const act=n=>S.stages.some(x=>x.name.trim().toLowerCase()===n.trim().toLowerCase());
+  const row=x=>LIB.edit===x.id?`<div class="stg"><div class="field"><label>Rally / evento</label><input data-lf="rally" value="${esc(x.rally)}"></div><div class="field"><label>Nome prova</label><input data-lf="name" value="${esc(x.name)}"></div>
+      ${[['s','Inizio prova'],['l','Linea del giro (facoltativa)'],['f','Fine prova']].map(([k,l])=>`<div class="field"><label>${l}</label><div class="pt"><input data-lf="${k}" value="${esc(fmtC(x[k]))}" placeholder="lat, lon" inputmode="decimal"><button class="btn" type="button" data-libhere="${k}">Qui</button></div></div>`).join('')}
+      <div class="field"><label>Giri previsti</label><input data-lf="n" value="${esc(x.n||'')}" inputmode="numeric" placeholder="—"></div>
+      <div class="row"><button class="btn pri" type="button" data-libsave="${x.id}">Salva</button><button class="btn" type="button" data-libcancel="1">Annulla</button></div></div>`
+    :`<div class="it"><div><b>${esc(x.name)}</b>${act(x.name)?' <span class="sub">· attiva oggi</span>':''}<br><span class="sub">via ${ok(x.s)} · giro ${ok(x.l)} · fine ${ok(x.f)}${+x.n>0?' · '+esc(x.n)+' giri':''}${km(x)?' · '+km(x):''}</span></div>
+      <div class="row"><button class="btn pri" type="button" data-libuse="${x.id}">Usa</button>${x.s?`<a class="btn" style="text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${x.s.lat},${x.s.lon}" target="_blank" rel="noopener">Mappa</a>`:''}<button class="btn" type="button" data-libedit="${x.id}">Modifica</button><button class="btn" type="button" data-libdel="${x.id}" style="color:#ff8a8f">Elimina</button></div></div>`;
+  el.innerHTML=L.length?Object.keys(groups).sort((a,b)=>a.localeCompare(b,'it')).map(g=>`<div class="libg"><div class="row" style="justify-content:space-between;align-items:center;margin-top:10px"><b style="color:var(--acc)">${esc(g)}</b><button class="btn" type="button" data-libgrp="${esc(g)}">Carica tutte (${groups[g].length})</button></div>
+    ${groups[g].sort((a,b)=>a.name.localeCompare(b.name,'it',{numeric:true})).map(row).join('')}</div>`).join('')
+    :`<div class="sub">${q?'Nessuna prova trovata.':'Magazzino vuoto: salva qui le prove attive, incolla un elenco o crea una nuova PS.'}</div>`}
+function libClick(b){const id=b.dataset.libuse||b.dataset.libedit||b.dataset.libdel||b.dataset.libsave;const it=id?LIB.items.find(x=>x.id===id):null;
+  if(b.dataset.libuse&&it){const upd=libUse(it);saveStages();libUI();toast(`${it.name} ${upd?'aggiornata fra':'aggiunta alle'} prove attive`);return true}
+  if(b.dataset.libgrp){const g=b.dataset.libgrp,L=LIB.items.filter(x=>(x.rally||'Senza rally')===g);L.forEach(libUse);saveStages();libUI();toast(`${L.length} prove di ${g} fra quelle attive`);return true}
+  if(b.dataset.libedit){LIB.edit=id;libUI();return true}
+  if(b.dataset.libcancel){LIB.edit=null;LIB.items=LIB.items.filter(x=>!x.fresh||x.name);libUI();return true}
+  if(b.dataset.libsave&&it){const box=b.closest('.stg'),v=k=>box.querySelector(`[data-lf="${k}"]`).value;const pts={};let bad=0;['s','l','f'].forEach(k=>{const t=v(k).trim();pts[k]=t?parseCoord(t):null;if(t&&!pts[k])bad++});
+    if(bad){toast('Coordinate non riconosciute: controlla i punti');return true}Object.assign(it,{rally:v('rally').trim(),name:v('name').trim()||'PS',n:v('n').trim(),upd:Date.now()},pts);delete it.fresh;LIB.edit=null;saveLib();toast('Salvata nel magazzino');return true}
+  if(b.dataset.libdel&&it){if(b.dataset.armed){LIB.items=LIB.items.filter(x=>x!==it);saveLib()}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}return true}
+  if(b.dataset.libhere){const g=S.gps;if(!g){toast('Nessuna posizione GPS');return true}const inp=b.closest('.pt').querySelector('input');inp.value=g.lat.toFixed(6)+', '+g.lon.toFixed(6);return true}
+  if(b.dataset.st2lib){const st=S.stages.find(x=>x.id===b.dataset.st2lib);if(st){const r=libAdd({...st,rally:ls('libRally','')});saveLib();toast(`${st.name} ${r==='agg'?'aggiornata nel':'salvata nel'} magazzino${ls('libRally','')?' ('+ls('libRally','')+')':''}`)}return true}
+  if(b.id==='libNew'){const it={id:'lib_'+Date.now().toString(36),rally:ls('libRally',''),name:'',s:null,l:null,f:null,n:'',fresh:1};LIB.items.unshift(it);LIB.edit=it.id;LIB.q='';$('#libQ').value='';libUI();return true}
+  if(b.id==='libFromAct'){const r=$('#libRally').value.trim();if(!S.stages.length){toast('Nessuna prova attiva');return true}lsSet('libRally',r);let n=0;S.stages.forEach(st=>{libAdd({...st,rally:r});n++});saveLib();toast(`${n} prove salvate nel magazzino${r?' ('+r+')':''}`);return true}
+  if(b.id==='libBulkGo'){let n=0,bad=0;$('#libBulk').value.split('\n').forEach(l=>{if(!l.trim())return;const c=l.split(';').map(x=>x.trim());if(!c[1])return;const o={rally:c[0],name:c[1],s:parseCoord(c[2]),l:parseCoord(c[3]),f:parseCoord(c[4]),n:c[5]||''};if((c[2]&&!o.s)||(c[4]&&!o.f))bad++;libAdd(o);n++});
+    saveLib();$('#libBulk').value='';toast(`${n} prove nel magazzino${bad?` · ${bad} con coordinate da controllare`:''}`);return true}
+  return false}
 function stagesUI(){const pt=(st,k,l)=>`<div class="field"><label>${l}</label><div class="pt"><input data-sg="${st.id}" data-sf="${k}" value="${esc(fmtC(st[k]))}" placeholder="lat, lon" inputmode="decimal"><button class="btn" type="button" data-here="${st.id}|${k}" title="Usa la posizione attuale">Qui</button></div></div>`;
   $('#stList').innerHTML=S.stages.length?S.stages.map(st=>`<div class="stg"><div class="field"><label>Nome prova</label><input data-sg="${st.id}" data-sf="name" value="${esc(st.name)}"></div>
     ${pt(st,'s','Inizio prova')}${pt(st,'l','Linea del giro (facoltativa)')}${pt(st,'f','Fine prova')}
     <div class="field"><label>Giri previsti</label><input data-sg="${st.id}" data-sf="n" value="${esc(st.n||'')}" inputmode="numeric" placeholder="—"></div>
-    <button class="btn" type="button" data-stdel="${st.id}" style="color:#ff8a8f">Elimina</button></div>`).join(''):'<div class="sub">Nessuna prova: aggiungile con le coordinate del road book o con "Qui" durante le ricognizioni.</div>';
+    <div class="row"><button class="btn" type="button" data-st2lib="${st.id}">Salva nel magazzino</button><button class="btn" type="button" data-stdel="${st.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna prova: aggiungile con le coordinate del road book o con "Qui" durante le ricognizioni.</div>';
   $('#autoOn').checked=!!S.auto}
 function launchTime(still){const a=S.pre.filter(x=>x.pt>(still||0));const f=a.find(x=>(x.v||0)>3||x.gl>0.15);return f?Math.max(still||0,f.pt-100):(still||performance.now()-1000)}
 // passaggio su una linea: punto più vicino del tratto fra due posizioni GPS consecutive, perpendicolare al punto salvato
@@ -451,21 +506,24 @@ function stagesSafeUI(){const a=document.activeElement;if(a&&$('#stList').contai
 document.addEventListener('focusout',e=>{if(SB.uiLater&&$('#stList').contains(e.target))setTimeout(()=>{if(SB.uiLater)stagesSafeUI()},250)});
 async function sbSync(){if(!sbOn()){setChip('#stCloud',!/^https:/.test(sbUrl())?'Cloud non configurato':team().length<8?'Cloud: codice squadra di almeno 8 caratteri':'Cloud: manca la chiave','warn');return}
   if(SB.busy){SB.again=true;return}SB.busy=true;const T=team();
-  try{if(ls('sbTeam','')!==T){lsSet('sbTeam',T);lsSet('sbSince','1970-01-01T00:00:00Z');const d=ls('sbDirty',{});S.stages.forEach(st=>d['stage|'+st.id]=1);(await allSess()).forEach(x=>d['sess|'+x.id]=1);lsSet('sbDirty',d)}
+  try{if(ls('sbTeam','')!==T){lsSet('sbTeam',T);lsSet('sbSince','1970-01-01T00:00:00Z');const d=ls('sbDirty',{});S.stages.forEach(st=>d['stage|'+st.id]=1);LIB.items.forEach(x=>d['stage|'+x.id]=1);(await allSess()).forEach(x=>d['sess|'+x.id]=1);lsSet('sbDirty',d)}
     const dirty=ls('sbDirty',{});
     for(const k of Object.keys(dirty)){const i=k.indexOf('|'),kind=k.slice(0,i),id=k.slice(i+1);
-      if(kind==='stage'){const st=S.stages.find(x=>x.id===id);await rpc('r4_put',{p_team:T,p_kind:'stage',p_id:id,p_data:st||null,p_blob:null,p_deleted:!st})}
+      if(kind==='stage'){const st=id.startsWith('lib_')?LIB.items.find(x=>x.id===id&&!x.fresh):S.stages.find(x=>x.id===id);await rpc('r4_put',{p_team:T,p_kind:'stage',p_id:id,p_data:st||null,p_blob:null,p_deleted:!st})}
       else if(kind==='sess'){const x=(await allSess()).find(z=>String(z.id)===id);if(x){const {rows,...meta}=x;await rpc('r4_put',{p_team:T,p_kind:'session',p_id:id,p_data:meta,p_blob:await gz(csv(x)),p_deleted:false});S.cloudSess=S.cloudSess||{};S.cloudSess[id]=meta}
         else await rpc('r4_put',{p_team:T,p_kind:'session',p_id:id,p_data:null,p_blob:null,p_deleted:true})}
       const d2=ls('sbDirty',{});delete d2[k];lsSet('sbDirty',d2)}
-    const items=await rpc('r4_list',{p_team:T,p_since:ls('sbSince','1970-01-01T00:00:00Z')})||[];let chSt=false,chSe=false,since=ls('sbSince','1970-01-01T00:00:00Z');const pend=ls('sbDirty',{});
+    const items=await rpc('r4_list',{p_team:T,p_since:ls('sbSince','1970-01-01T00:00:00Z')})||[];let chSt=false,chSe=false,chLib=false,since=ls('sbSince','1970-01-01T00:00:00Z');const pend=ls('sbDirty',{});
     S.cloudSess=S.cloudSess||{};
     for(const it of items){if(it.updated_at>since)since=it.updated_at;
+      if(it.kind==='stage'&&String(it.id).startsWith('lib_')){if(pend['stage|'+it.id])continue;const i=LIB.items.findIndex(x=>x.id===it.id);
+        if(it.deleted){if(i>=0){LIB.items.splice(i,1);chLib=true}}else if(it.data&&(i<0||JSON.stringify(LIB.items[i])!==JSON.stringify(it.data))){if(i>=0)LIB.items[i]=it.data;else LIB.items.push(it.data);chLib=true}continue}
       if(it.kind==='stage'){if(pend['stage|'+it.id])continue;const i=S.stages.findIndex(x=>x.id===it.id);
         if(it.deleted){if(i>=0){S.stages.splice(i,1);chSt=true}}else if(it.data&&(i<0||JSON.stringify(S.stages[i])!==JSON.stringify(it.data))){if(i>=0)S.stages[i]=it.data;else S.stages.push(it.data);chSt=true}}
       else if(it.kind==='session'){if(it.deleted){delete S.cloudSess[it.id];chSe=true}else if(it.data){S.cloudSess[it.id]=it.data;chSe=true}}}
     lsSet('sbSince',since);lsSet('cloudSess',S.cloudSess);
     if(chSt){S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));lsSet('stages',S.stages);stagesSafeUI()}
+    if(chLib){LIB.snap={};LIB.items.forEach(x=>LIB.snap[x.id]=JSON.stringify(x));lsSet('stLib',LIB.items);if(LIB.edit==null)libUI()}
     if(chSe)listSess();
     setChip('#stCloud','Cloud ✓ '+new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}),'ok')}
   catch(e){setChip('#stCloud','Cloud non raggiungibile: riprovo','bad')}
@@ -516,8 +574,11 @@ function db(){return new Promise((ok,ko)=>{if(DB)return ok(DB);const q=indexedDB
 async function saveSess(r,noSync){if(!noSync)setTimeout(()=>markDirty('sess',String(r.id)),50);const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
 async function allSess(){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
 async function delSess(id){setTimeout(()=>markDirty('sess',String(id)),50);if(S.cloudSess)delete S.cloudSess[String(id)];const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
+function tpFull(r){const tp=(r.tp||[]).filter(p=>p&&p.length>=3).slice().sort((a,b)=>a[0]-b[0]),t0=Date.parse(r.date);if(!isFinite(t0))return tp;
+  const pre=[];[0,1,2,3].forEach(w=>{if(tp.some(p=>p[1]===w&&p[0]<=0.5))return;const L=TP.hist.filter(x=>x.w===w&&!x.sim&&x.ms<t0&&x.ms>t0-4*3600e3);if(L.length){const x=L[L.length-1];pre.push([0,w,x.b,x.c])}});
+  return pre.concat(tp)}
 function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,...(r.tp&&r.tp.length?[`# tp=${r.tp.map(x=>x.join(':')).join(';')}`,'# tp_format=t_s:ruota(0 AS 1 AD 2 PS 3 PD):bar:gradi_C']:[]),'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap,p_AS_bar,p_AD_bar,p_PS_bar,p_PD_bar,T_AS_C,T_AD_C,T_PS_C,T_PD_C'];
-  const tp=(r.tp||[]).slice().sort((a,b)=>a[0]-b[0]),cur=[null,null,null,null];let j=0;
+  const tp=tpFull(r),cur=[null,null,null,null];let j=0;
   return h.concat(r.rows.map(x=>{const t=+x[0];while(j<tp.length&&tp[j][0]<=t){cur[tp[j][1]]=tp[j];j++}
     return x.slice(0,10).concat(cur.map(p=>p?(+p[2]).toFixed(3):''),cur.map(p=>p&&p[3]!=null?(+p[3]).toFixed(1):'')).join(',')})).join('\n')}
 async function listSess(){const loc=await allSess(),ids=new Set(loc.map(x=>String(x.id)));const L=loc.concat(Object.values(S.cloudSess||{}).filter(x=>!ids.has(String(x.id))).map(x=>({...x,cloud:true}))).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
@@ -662,9 +723,9 @@ function tpAsk(id){if(String(id).startsWith('SIM')||TP.ign.includes(id)||TP.aski
   document.body.appendChild(box)}
 // Analisi pressioni di una prova: grafico nel tempo + tabella per ruota. La scala usa solo i sensori che hanno dati validi.
 async function tpAnalyze(id){let r=(await allSess()).find(x=>x.id===+id);if(!r)r=await sessFromCloud(id);if(!r){toast('Sessione non trovata');return}
-  const tp=(r.tp||[]).filter(p=>p&&p.length>=3).sort((a,b)=>a[0]-b[0]),dur=r.dur||r.time||(tp.length?tp[tp.length-1][0]:0);
+  const tp=tpFull(r),dur=r.dur||r.time||(tp.length?tp[tp.length-1][0]:0);
   const per=[0,1,2,3].map(w=>tp.filter(p=>p[1]===w&&p[2]>=0.3));
-  const row=(w,P)=>{if(!P.length)return`<tr><td style="color:${TPC[w]}"><b>${TPW[w]}</b></td><td colspan="6" style="opacity:.6">nessun dato (sensore assente o non funzionante)</td></tr>`;
+  const row=(w,P)=>{if(!P.length){const z=tp.filter(p=>p[1]===w);return`<tr><td style="color:${TPC[w]}"><b>${TPW[w]}</b></td><td colspan="6" style="opacity:.6">${z.length?`solo letture sotto 0,3 bar (${z.length}): sensore smontato o ruota a terra?`:'nessun dato (sensore assente o non funzionante)'}</td></tr>`}
     const b=P.map(p=>p[2]),mn=Math.min(...b),mx=Math.max(...b),a=b[0],z=b[b.length-1],tc=P.filter(p=>p[3]!=null).map(p=>p[3]);
     return`<tr><td style="color:${TPC[w]}"><b>${TPW[w]}</b></td><td>${a.toFixed(2)}</td><td>${mn.toFixed(2)}</td><td>${mx.toFixed(2)}</td><td>${z.toFixed(2)}</td><td><b>${(z-a>=0?'+':'')+(z-a).toFixed(2)}</b></td><td>${tc.length?Math.round(Math.min(...tc))+'→'+Math.round(Math.max(...tc))+' °C':'—'}</td></tr>`};
   const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9998;display:flex;align-items:center;justify-content:center;padding:10px';
@@ -876,7 +937,7 @@ function tpSlots(m){const A=$(m==='box'?'#bslotTpA':'#slotTpA'),B=$(m==='box'?'#
   if(t.parentNode!==A)A.appendChild(t);if(bar.parentNode!==B){B.appendChild(bar);B.appendChild(c)}const ch=$('#stTp');(m==='box'?$('#box .chips'):$('#car .chips')).appendChild(ch)}
 S.view=ls('view','dash');
 function setView(v){S.view=v;lsSet('view',v);const d=v==='dash';document.body.classList.toggle('cockpit',d);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===v));
-  ['#carDash','#boxDash'].forEach(k=>$(k).classList.toggle('hide',!d));['#carSet','#boxSet'].forEach(k=>$(k).classList.toggle('hide',d));
+  ['#carDash','#boxDash'].forEach(k=>$(k).classList.toggle('hide',!d));['#carSet','#boxSet'].forEach(k=>$(k).classList.toggle('hide',v!=='set'));$('#psView').classList.toggle('hide',v!=='ps');if(v==='ps')libUI();
   if(d)setTimeout(redrawAll,30);window.scrollTo(0,0)}
 function redrawAll(){try{drawBoxSpd()}catch(e){}try{tpDraw()}catch(e){}try{if(S.mode==='box')drawMap()}catch(e){}try{ggDraw($('#ggCar'),ggTrail,S.gl||0,S.gt||0)}catch(e){}}
 function setMode(m){S.mode=m;lsSet('mode',m);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#car').classList.toggle('hide',m!=='car');$('#box').classList.toggle('hide',m!=='box');tpSlots(m);setView(S.view);setTimeout(linkStart,0);if(m==='box')setTimeout(drawMap,50)}
@@ -889,6 +950,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.del){if(b.dataset.armed){delSess(+b.dataset.del).then(listSess)}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}}
   else if(b.id==='bStart'){startSensors();if(S.link&&S.link.ok)S.link.pub(topicSens(S.linkCode),JSON.stringify({cmd:'sens',on:true,t:Date.now(),by:'car'}),true)}else if(b.id==='bCal')calibrate();else if(b.id==='bFin')setFin();
   else if(b.id==='bRec')S.rec?stopRec():startRec();
+  else if(libClick(b)){}
   else if(b.id==='stAdd'){S.stages.push({id:Date.now().toString(36),name:'PS'+(S.stages.length+1),s:null,l:null,f:null,n:''});saveStages()}
   else if(b.dataset.here){const [id,k]=b.dataset.here.split('|'),st=S.stages.find(x=>x.id===id);if(!S.gps){toast('Aspetta il segnale GPS');return}if(st){st[k]={lat:+S.gps.lat.toFixed(7),lon:+S.gps.lon.toFixed(7)};saveStages();toast('Punto salvato ±'+Math.round(S.gps.acc)+' m')}}
   else if(b.dataset.stdel){if(b.dataset.armed){S.stages=S.stages.filter(x=>x.id!==b.dataset.stdel);saveStages()}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}}
@@ -901,7 +963,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='bSync')sbSync();
   else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bRSens')remoteSens();else if(b.id==='bRCal')remoteCal();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
 $('#bTiles').addEventListener('change',drawMap);
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='tpRx'){lsSet('tpRx',t.checked);t.checked?rxStart():rxStop();return}
+document.addEventListener('input',e=>{if(e.target.id==='libQ'){LIB.q=e.target.value;libUI()}if(e.target.id==='libRally')lsSet('libRally',e.target.value)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='lMs'){lsSet('lMs',t.value);return}if(t.id==='tpRx'){lsSet('tpRx',t.checked);t.checked?rxStart():rxStop();return}
   if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
   if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync();linkStart()}return}
   if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);$('#refAuto').checked=false;lsSet('refAuto',false);setRef(s||null).then(()=>{pubRef(t.value);hbNow()});return}
@@ -918,7 +981,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='tpRx'){lsSet(
 const code=ls('code','')||('RAN-'+rid()+'-'+rid());lsSet('code',code);$('#lCode').value=code;$('#bCode').value=ls('code','');$('#lBroker').value=ls('broker','')||DEF_BROKER;
 document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm));
 S.cloudSess=ls('cloudSess',{});S.stSnap={};S.stages.forEach(st=>S.stSnap[st.id]=JSON.stringify(st));$('#sbUrl').value=sbUrl().startsWith('__')?'':sbUrl();$('#sbKey').value=sbKey().startsWith('__')?'':sbKey();
-tpInit();setTimeout(linkStart,500);setTimeout(autoStart,700);{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
+{const c=$('#stList').closest('.card');if(c)$('#psAct').appendChild(c)}tpInit();setTimeout(linkStart,500);setTimeout(autoStart,700);{const c=$('#spdBox');c.addEventListener('pointermove',boxSpdCursor);c.addEventListener('pointerdown',boxSpdCursor);c.addEventListener('pointerleave',()=>{BS.cur=null;$('#spdCur').classList.add('hide');drawBoxSpd()})}setMode(S.mode);finInfo();listSess();stagesUI();setTimeout(sbSync,800);setInterval(sbSync,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sbSync()});$('#mount').value=S.mount;$('#lMs').value=ls('lMs','100');$('#libRally').value=ls('libRally','');$('#refAuto').checked=ls('refAuto',true);S.trace=[];S.corners=[];setInterval(carLoop,100);
 if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
