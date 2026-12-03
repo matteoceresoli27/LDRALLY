@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v33</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v34</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -418,7 +418,7 @@ function deSaw(rows,fx,iT,iV,iD){if(!fx||fx.length<3)return 0;let n=0;
     const pred=p1+(isFinite(p2)?(p1-p2):0),err=pred-v1;for(let j=a+1;j<b;j++){const v=+rows[j][iV];if(isFinite(v))rows[j][iV]=+Math.max(0,v-err*(+rows[j][iT]-ta)/(tb-ta)).toFixed(2)}n++}
   if(iD>=0){let d=+rows[0][iD]||0;for(let j=1;j<rows.length;j++){const dt=+rows[j][iT]-+rows[j-1][iT],va=+rows[j][iV],vb=+rows[j-1][iV];if(dt>0&&dt<3&&isFinite(va)&&isFinite(vb))d+=(va+vb)/2/3.6*dt;rows[j][iD]=+d.toFixed(1)}}
   return n}
-function stopRec(tEnd){const r=S.rec;if(!r)return;try{rebuildSpd(r.rows,0,3,5,4,1,2)||deSaw(r.rows,r.fx,0,3,5)}catch(e){}S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
+function stopRec(tEnd){const r=S.rec;if(!r)return;try{if(rebuildSpd(r.rows,0,3,5,4,1,2))r.rb=1;else deSaw(r.rows,r.fx,0,3,5)}catch(e){}S.rec=null;$('#bRec').textContent='● REC';$('#bRec').classList.remove('on');
   r.dur=tEnd!=null?tEnd:(performance.now()-r.t0)/1000;r.ev.push((tEnd!=null?'arrivo automatico ':'STOP manuale ')+r.dur.toFixed(2));if(r.stage){S.away=S.away||{};S.away[r.stage]=false}if(tEnd!=null)r.rows=r.rows.filter(x=>x[0]<=tEnd+0.05);
   if(r.stage&&r.splits.length){const last=r.splits[r.splits.length-1];if(r.dur-last>5)r.laps.push(r.dur-last)}if(r.stage)r.time=r.dur;r.dist=r.rows.length&&isFinite(+r.rows[r.rows.length-1][5])?+r.rows[r.rows.length-1][5]:S.dist;delete r.fx;r.vmax=Math.max(0,...r.rows.map(x=>+x[3]||0));delete r.lastLog;
   TP.lastRec=[r.t0-(performance.now()-Date.now()),Date.now()];saveSess(r).then(listSess);toast('Sessione salvata: '+r.name);pubNow(true)}
@@ -559,7 +559,7 @@ async function sbSync(){if(!sbOn()){setChip('#stCloud',!/^https:/.test(sbUrl())?
 const sessT=s=>s.time||s.dur||0;
 function refOptions(){boxRefOptions();const sel=$('#refSel');if(!sel)return;const cur=S.ref?String(S.ref.id):'';
   sel.innerHTML='<option value="">Nessuno</option>'+(S.sessAll||[]).filter(x=>x.cloud||(x.rows&&x.rows.some(r=>r[1]))).map(x=>`<option value="${x.id}" ${String(x.id)===cur?'selected':''}>${x.cloud?'☁ ':''}${esc(x.name)} · P${esc(x.pass)} · ${tfmt(sessT(x))} · ${new Date(x.date).toLocaleDateString('it-IT')}</option>`).join('')}
-function buildRef(s){const P=[];let last=null,d=0;s.rows.forEach(r=>{const t=+r[0],la=+r[1],lo=+r[2],v=+r[3];if(!la||!lo)return;if(last&&last.lat===la&&last.lon===lo)return;if(last)d+=hav(last.lat,last.lon,la,lo);last={t,lat:la,lon:lo,v,d};P.push(last)});return P}
+function buildRef(s){const P=[];let last=null,d=0;let rows=s.rows;if(!s.rb&&rows&&rows.length>50){rows=rows.map(r=>r.slice());try{rebuildSpd(rows,0,3,5,4,1,2)}catch(e){}}rows.forEach(r=>{const t=+r[0],la=+r[1],lo=+r[2],v=+r[3];if(!la||!lo)return;if(last&&last.lat===la&&last.lon===lo)return;if(last)d+=hav(last.lat,last.lon,la,lo);last={t,lat:la,lon:lo,v,d};P.push(last)});return P}
 async function setRef(s){if(!s){S.ref=null;refUI();return}if(!s.rows){const full=await sessFromCloud(s.id);if(!full){toast('Riferimento non scaricabile dal cloud');return}s=full}const pts=buildRef(s);if(pts.length<5){toast('Il riferimento non ha posizioni GPS');S.ref=null;refUI();return}
   S.ref={id:s.id,name:s.name,pass:s.pass,T:sessT(s),pts,D:pts[pts.length-1].d};S.refIdx=0;refOptions();refUI();hbNow()}
 function autoRef(name){const ok=x=>x.name===name&&(x.cloud||(x.rows&&x.rows.some(r=>r[1])))&&sessT(x)>20;const c=(S.sessAll||[]).filter(ok).sort((a,b)=>sessT(a)-sessT(b))[0];if(c){setRef(c);toast('Riferimento: '+c.name+' P'+c.pass+' '+tfmt(sessT(c)))}}
