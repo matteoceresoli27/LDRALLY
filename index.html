@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v22</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v23</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -521,7 +521,8 @@ function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# 
 async function listSess(){const loc=await allSess(),ids=new Set(loc.map(x=>String(x.id)));const L=loc.concat(Object.values(S.cloudSess||{}).filter(x=>!ids.has(String(x.id))).map(x=>({...x,cloud:true}))).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
   $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${((r.dist||0)/1000).toFixed(2)} km · ${(r.laps||[]).length?r.laps.length+' tempi':'—'} · ${r.cloud?'☁ solo nel cloud':(S.cloudSess&&S.cloudSess[String(r.id)]?'☁ sincronizzata':'su questo telefono')}</span></div>
     <div class="row"><button class="btn" type="button" data-dl="${r.id}">Scarica CSV</button><button class="btn" type="button" data-del="${r.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna sessione.</div>'}
-async function download(id){let r=(await allSess()).find(x=>x.id===+id);if(!r){r=await sessFromCloud(id);if(!r)return}const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
+async function download(id){let r=(await allSess()).find(x=>x.id===+id);if(!r){r=await sessFromCloud(id);if(!r)return}
+  if(APP&&window.R4App.saveFile){const nm=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';toast(window.R4App.saveFile(nm,csv(r)));return}const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 
 /* ---------- diretta ---------- */
@@ -613,28 +614,50 @@ function rxConn(){if(!RX.on)return;RX.try=(RX.try||0)+1;const host=RX.try%2?'127
   ws.onopen=()=>{RX.ok=true;RX.err='';RX.host=host;rxSt();tpTiles();toast('App Ricevitore collegata')};
   ws.onclose=ev=>{const was=RX.ok;RX.ok=false;RX.ws=null;if(!was){RX.err='WebSocket '+host+' rifiutato (codice '+ev.code+')';rxProbe()}rxSt();if(was)toast('App Ricevitore scollegata: è aperta sul telefono?');if(RX.on)RX.t=setTimeout(rxConn,3000)};
   ws.onerror=()=>{};
-  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(_){return}RX.last=Date.now();if(m.hb||m.hello){RX.app=m.n||0;rxSt();return}
-    const u=new Uint8Array((String(m.d||'').match(/../g)||[]).map(h=>parseInt(h,16)));RX.n++;
-    tpAdv({device:{id:'RX:'+m.id,name:''},rssi:m.rssi,uuids:m.fbb0?['0000fbb0-0000-1000-8000-00805f9b34fb']:[],manufacturerData:new Map([[m.cid,new DataView(u.buffer)]])})}}
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(_){return}rxMsg(m)}}
+function rxMsg(m){RX.last=Date.now();if(m.hb||m.hello){RX.app=m.n||0;rxSt();return}
+  const u=new Uint8Array((String(m.d||'').match(/../g)||[]).map(h=>parseInt(h,16)));RX.n++;
+  tpAdv({device:{id:'RX:'+m.id,name:''},rssi:m.rssi,uuids:m.fbb0?['0000fbb0-0000-1000-8000-00805f9b34fb']:[],manufacturerData:new Map([[m.cid,new DataView(u.buffer)]])})}
+// App "R4" per Android: la pagina gira dentro l'app, che ascolta i sensori e passa i pacchetti qui direttamente
+const APP=!!(window.R4App);
+window.__rxPush=m=>{try{rxMsg(typeof m==='string'?JSON.parse(m):m)}catch(e){}};
+function appInit(){if(!APP)return;RX.on=true;RX.ok=true;RX.host='app';
+  ['#tpScan','#tpGatt','#tpRx'].forEach(q=>{const e=$(q);if(e)(q==='#tpRx'?e.closest('label'):e).style.display='none'});
+  const st=$('#tpRxSt');if(st)st.textContent='App R4: i sensori si collegano da soli. Monta il sensore: se è nuovo ti chiedo su quale ruota va.';
+  setChip('#stTp','App R4: in ascolto dei sensori','ok');tpTiles()}
 // prova anche una normale richiesta http all'app, per capire se è Chrome a bloccare (e con quale errore)
 async function rxProbe(){if(RX.probing||Date.now()-(RX.probeT||0)<15000)return;RX.probing=true;RX.probeT=Date.now();const r=[];
   for(const h of ['127.0.0.1','localhost']){try{const x=await fetch('http://'+h+':8787/',{cache:'no-store'});r.push(h+' http '+x.status+' '+(await x.text()).trim().slice(0,25))}catch(e){r.push(h+' http errore: '+e.message)}}
   RX.probe=r.join(' · ');RX.probing=false;rxSt()}
-function rxSt(){const el=$('#tpRxSt');if(!el)return;el.textContent=!RX.on?'':RX.ok?`Ricevitore collegato (${RX.host}) · ${RX.n} pacchetti dei sensori ricevuti qui`:'Ricevitore non trovato: apri l\'app R4 Ricevitore sul telefono e premi "Avvia ricevitore" (riprovo ogni 3 s)'+(RX.err?` — Diagnosi: ${RX.err}${RX.probe?' · '+RX.probe:''} · pagina ${location.protocol}//${location.host}`:'');
-  if(RX.on&&!TP.sim)setChip('#stTp',RX.ok?'Ricevitore collegato: in ascolto dei sensori':'Ricevitore non trovato: apri l\'app R4 Ricevitore','warn');if(RX.ok)tpTiles()}
+function rxSt(){const el=$('#tpRxSt');if(!el)return;el.textContent=!RX.on?'':RX.ok&&RX.host==='app'?`App R4: sensori collegati da soli · ${RX.n} letture ricevute`:RX.ok?`Ricevitore collegato (${RX.host}) · ${RX.n} pacchetti dei sensori ricevuti qui`:'Ricevitore non trovato: apri l\'app R4 Ricevitore sul telefono e premi "Avvia ricevitore" (riprovo ogni 3 s)'+(RX.err?` — Diagnosi: ${RX.err}${RX.probe?' · '+RX.probe:''} · pagina ${location.protocol}//${location.host}`:'');
+  if(RX.on&&!TP.sim)setChip('#stTp',RX.ok?(RX.host==='app'?'App R4: in ascolto dei sensori':'Ricevitore collegato: in ascolto dei sensori'):'Ricevitore non trovato: apri l\'app R4 Ricevitore','warn');if(RX.ok)tpTiles()}
 function tpCopy(){const L=Object.values(TP.sens).sort((a,b)=>(b.rssi??-999)-(a.rssi??-999)).slice(0,25);
   const t=`R4 Live · ${new Date().toLocaleString('it-IT')} · ${TP.nAdv||0} pacchetti\n`+L.map(x=>`${x.name||'?'} | ${x.rssi} dBm | ${x.n||0} pacchetti, cambiati ${x.chg||0}${x.vend?' | '+x.vend:''}${x.uuids?' | uuid '+x.uuids:''}${x.raw?' | mfr '+x.raw:''}${x.svc?' | svc '+x.svc:''}${x.unk?'':' | '+x.proto+' '+(x.b!=null?x.b.toFixed(2)+' bar':'')+' | ultimo '+Math.round((Date.now()-x.ms)/1000)+' s fa'}${x.nUnp?' | NON letti '+x.nUnp+': '+x.lastUnp:''}`).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Elenco copiato: incollalo nella chat'),()=>{const a=$('#tpDump');a.value=t;a.classList.remove('hide');a.select();toast('Seleziona e copia il testo qui sotto')})}
 function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:0,iv:null});
   if(s.ms&&s.b!=null){const d=(now-s.ms)/1000;if(d>0.3)s.iv=s.iv==null?d:s.iv*0.7+d*0.3}
   Object.assign(s,{name:p.name,proto:p.proto,b:p.b,c:p.c,bat:p.bat,rssi:p.rssi,raw:p.raw?hex(p.raw):'',ms:now,unk:false});s.n++;
-  const w=TP.map[id];if(w==null||w<0){tpListLater();return}
+  s.lastP=p;const w=TP.map[id];if(w==null||w<0){tpListLater();tpAsk(id);return}
   const r={ms:now,w,b:+p.b.toFixed(3),c:p.c!=null?+(+p.c).toFixed(1):null};if(String(id).startsWith('SIM'))r.sim=1;TP.last[w]={...r,bat:p.bat,iv:s.iv,id};TP.hist.push(r);if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);
   // calo rapido: più di 0,20 bar sotto il massimo dell'ultimo minuto
   const mx=Math.max(...TP.hist.filter(x=>x.w===w&&now-x.ms<60000).map(x=>x.b));if(mx-r.b>0.2){if(!TP.alarm[w])toast(`${TPW[w]}: calo di pressione ${(mx-r.b).toFixed(2)} bar!`);TP.alarm[w]=now}else if(TP.alarm[w]&&now-TP.alarm[w]>60000)TP.alarm[w]=0;
   if(S.rec){const rr=S.rec;(rr.tp=rr.tp||[]).push([+((performance.now()-rr.t0)/1000).toFixed(2),w,+r.b.toFixed(3),r.c])}
   if(!TP.saveT)TP.saveT=setTimeout(()=>{TP.saveT=null;lsSet('tpHist',TP.hist.slice(-6000))},5000);
   tpTiles();tpDraw();tpListLater();pubNow()}
+// riquadro "Nuovo sensore": un tocco sulla ruota e se lo ricorda per sempre
+TP.ign=ls('tpIgn',[]);
+function tpAsk(id){if(String(id).startsWith('SIM')||TP.ign.includes(id)||TP.asking||!(id in TP.sens))return;const s=TP.sens[id];if(s.unk||s.b==null)return;TP.asking=id;
+  const box=document.createElement('div');box.id='tpAskBox';box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const used=w=>{const k=Object.keys(TP.map).find(k=>TP.map[k]===w);return k?' (sostituisce)':''};
+  box.innerHTML=`<div style="background:#15181d;border:2px solid #2ee54a;border-radius:16px;padding:18px;max-width:420px;width:100%;color:#fff;text-align:center">
+    <div style="font-size:20px;font-weight:700">Nuovo sensore</div><div style="font-size:42px;font-weight:800;margin:8px 0">${s.b.toFixed(2)} bar</div>
+    <div style="opacity:.75;margin-bottom:12px">${s.c!=null?Math.round(s.c)+' °C · ':''}codice ${esc(String(id).replace('RX:','').slice(-8))}<br>Su quale ruota è montato?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${TPW.map((n,i)=>`<button type="button" data-askw="${i}" style="font-size:22px;font-weight:800;padding:18px 0;border-radius:12px;border:0;background:#2ee54a;color:#000">${n}<span style="display:block;font-size:11px;font-weight:600">${used(i)}</span></button>`).join('')}</div>
+    <button type="button" data-askw="-1" style="margin-top:12px;background:none;border:1px solid #555;color:#bbb;border-radius:10px;padding:10px 16px">Non è mio, ignora</button></div>`;
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-askw]');if(!b)return;const w=+b.dataset.askw;box.remove();TP.asking=null;
+    if(w<0){TP.ign.push(id);lsSet('tpIgn',TP.ign);toast('Sensore ignorato');return}
+    tpAssign(id,w);toast(`Sensore assegnato a ${TPW[w]}: lo ricordo`);if(s.lastP)tpReading(id,s.lastP)});
+  document.body.appendChild(box)}
 function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;r.tp=TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c])}
 function tpState(w){const L=TP.last[w];if(!L)return{cls:'',t:'nessun dato'};const cf=tpCfg(),tg=w<2?cf.tf:cf.tr,age=(Date.now()-L.ms)/1000;
   if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>300)return{cls:'old',t:'dato vecchio'};
@@ -654,7 +677,7 @@ function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeEle
 function tpAssign(id,w){Object.keys(TP.map).forEach(k=>{if(TP.map[k]===w&&w>=0)delete TP.map[k]});if(w<0)delete TP.map[id];else TP.map[id]=w;lsSet('tpMap',Object.fromEntries(Object.entries(TP.map).filter(([k])=>!k.startsWith('SIM'))));
   if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+sn.b.toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
   TP.last=[null,null,null,null];Object.values(TP.sens).forEach(s=>{const x=TP.map[s.id];if(x!=null&&s.b!=null)TP.last[x]={ms:s.ms,w:x,b:s.b,c:s.c,bat:s.bat,iv:s.iv,id:s.id}});tpTiles();tpDraw();tpList()}
-function tpDiag(){const bt=navigator.bluetooth,el=$('#tpDiag');if(!el)return;
+function tpDiag(){const bt=navigator.bluetooth,el=$('#tpDiag');if(!el)return;if(APP){el.textContent='';return}
   el.textContent=`Diagnostica: Bluetooth nel browser ${bt?'sì':'NO'} · ricerca sensori (impostazione Chrome) ${bt&&bt.requestLEScan?'attiva':'NON attiva'}${TP.scan?` · in ascolto: ${TP.nAdv||0} pacchetti da ${TP.devs?TP.devs.size:0} dispositivi Bluetooth`:''}`}
 function tpDiagLater(){if(TP.dT)return;TP.dT=setTimeout(()=>{TP.dT=null;tpDiag()},700)}
 async function tpScan(){const bt=navigator.bluetooth;tpDiag();
@@ -700,7 +723,7 @@ function tpInit(){['tpTf','tpTr','tpTol','tpAtm'].forEach(k=>{const v=ls(k,'');$
   document.querySelectorAll('[data-tpw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpw===TP.win));
   const cv=$('#tpC');cv.addEventListener('pointermove',tpCursor);cv.addEventListener('pointerdown',tpCursor);cv.addEventListener('pointerleave',()=>{TP.cur=null;$('#tpCur').classList.add('hide');tpDraw()});
   if(navigator.bluetooth&&navigator.bluetooth.requestLEScan)$('#tpFlag').classList.add('hide');
-  if(ls('tpRx',false)){$('#tpRx').checked=true;rxStart()}
+  if(APP){appInit();$('#tpFlag').classList.add('hide')}else if(ls('tpRx',false)){$('#tpRx').checked=true;rxStart()}
   TP.last=[null,null,null,null];TP.hist.forEach(r=>{TP.last[r.w]={...r}});tpTiles();tpList();tpDraw();tpDiag();setInterval(()=>{tpTiles();if(TP.cur==null)tpDraw()},5000)}
 // assistenza: le letture arrivano dalla diretta della vettura
 function tpRemote(m){if(m.tg)TP.rc={tpTf:m.tg[0],tpTr:m.tg[1],tpTol:m.tg[2]};if(!Array.isArray(m.tp))return;const sk=(m.rx||Date.now())-(m.t||Date.now());let ch=false;
