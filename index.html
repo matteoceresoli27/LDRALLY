@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v20</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v21</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -194,6 +194,7 @@ body.drive .setup{display:none}
   <div class="card" id="tpCard"><b>Pressioni pneumatici</b>
     <details open><summary>Sensori, obiettivi e allarmi</summary>
       <div class="row"><button class="btn pri" type="button" id="tpScan">Cerca sensori Bluetooth</button><button class="btn" type="button" id="tpSim">Simula 4 sensori</button><button class="btn" type="button" id="tpGatt">Collega sensore (diagnosi)</button></div>
+      <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="tpRx" style="width:22px;min-height:22px"> <b>Usa l'app R4 Ricevitore</b> (consigliato: non perde le letture)</label><div class="u" id="tpRxSt"></div>
       <textarea id="tpGLog" class="hide" rows="8" readonly style="font-size:11px"></textarea><button class="btn sm hide" type="button" id="tpGCopy">Copia diagnosi</button>
       <div class="tpstat" id="tpStat">Sensori pressione spenti</div><div class="u" id="tpDiag"></div><div class="row">
         <label style="display:flex;gap:8px;align-items:center;min-height:44px;color:var(--fg)"><input type="checkbox" id="tpAll" style="width:22px;min-height:22px"> Mostra anche i dispositivi sconosciuti</label></div>
@@ -603,6 +604,19 @@ async function tpGatt(){const bt=navigator.bluetooth,el=$('#tpGLog'),btn=$('#tpG
     if(rd.length)TP.gatt.iv=setInterval(async()=>{for(const r of rd){try{const v=await r.c.readValue(),h=hex(new Uint8Array(v.buffer,v.byteOffset,v.byteLength));if(h!==r.last){r.last=h;L('CAMBIO '+shortU(r.c.uuid)+': '+h)}}catch(_){}}},3000);
     L('In ascolto: ora togli e rimetti pressione, poi premi "Copia diagnosi"')}
   catch(x){L('Errore: '+x.message);toast(x.message)}}
+// App R4 Ricevitore (Android): ascolta i sensori in continuo e passa ogni pacchetto qui via ws://127.0.0.1:8787
+const RX={on:false,ws:null,ok:false,t:null,n:0,last:0,app:0};
+function rxStart(){if(RX.on)return;RX.on=true;rxConn();rxSt()}
+function rxStop(){RX.on=false;clearTimeout(RX.t);try{RX.ws&&RX.ws.close()}catch(_){}RX.ws=null;RX.ok=false;rxSt();setChip('#stTp','Sensori pressione spenti','')}
+function rxConn(){if(!RX.on)return;let ws;try{ws=new WebSocket('ws://127.0.0.1:8787')}catch(e){RX.t=setTimeout(rxConn,3000);return}RX.ws=ws;
+  ws.onopen=()=>{RX.ok=true;rxSt();tpTiles();toast('App Ricevitore collegata')};
+  ws.onclose=()=>{const was=RX.ok;RX.ok=false;RX.ws=null;rxSt();if(was)toast('App Ricevitore scollegata: è aperta sul telefono?');if(RX.on)RX.t=setTimeout(rxConn,3000)};
+  ws.onerror=()=>{};
+  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(_){return}RX.last=Date.now();if(m.hb||m.hello){RX.app=m.n||0;rxSt();return}
+    const u=new Uint8Array((String(m.d||'').match(/../g)||[]).map(h=>parseInt(h,16)));RX.n++;
+    tpAdv({device:{id:'RX:'+m.id,name:''},rssi:m.rssi,uuids:m.fbb0?['0000fbb0-0000-1000-8000-00805f9b34fb']:[],manufacturerData:new Map([[m.cid,new DataView(u.buffer)]])})}}
+function rxSt(){const el=$('#tpRxSt');if(!el)return;el.textContent=!RX.on?'':RX.ok?`Ricevitore collegato · ${RX.n} pacchetti dei sensori ricevuti qui`:'Ricevitore non trovato: apri l\'app R4 Ricevitore sul telefono e premi "Avvia ricevitore" (riprovo ogni 3 s)';
+  if(RX.on&&!TP.sim)setChip('#stTp',RX.ok?'Ricevitore collegato: in ascolto dei sensori':'Ricevitore non trovato: apri l\'app R4 Ricevitore','warn');if(RX.ok)tpTiles()}
 function tpCopy(){const L=Object.values(TP.sens).sort((a,b)=>(b.rssi??-999)-(a.rssi??-999)).slice(0,25);
   const t=`R4 Live · ${new Date().toLocaleString('it-IT')} · ${TP.nAdv||0} pacchetti\n`+L.map(x=>`${x.name||'?'} | ${x.rssi} dBm | ${x.n||0} pacchetti, cambiati ${x.chg||0}${x.vend?' | '+x.vend:''}${x.uuids?' | uuid '+x.uuids:''}${x.raw?' | mfr '+x.raw:''}${x.svc?' | svc '+x.svc:''}${x.unk?'':' | '+x.proto+' '+(x.b!=null?x.b.toFixed(2)+' bar':'')+' | ultimo '+Math.round((Date.now()-x.ms)/1000)+' s fa'}${x.nUnp?' | NON letti '+x.nUnp+': '+x.lastUnp:''}`).join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Elenco copiato: incollalo nella chat'),()=>{const a=$('#tpDump');a.value=t;a.classList.remove('hide');a.select();toast('Seleziona e copia il testo qui sotto')})}
@@ -624,8 +638,8 @@ function tpTileHtml(w,L,st){const age=L?Math.round((Date.now()-L.ms)/1000):null;
   return `<div class="tpt ${st.cls}" style="border-left-color:${TPC[w]}"><span class="lbl tph"><span>${TPW[w]}</span><span>${L&&L.c!=null?Math.round(L.c)+' °C':''}${age!=null&&age>=10?' · '+(age<60?age+' s fa':Math.round(age/60)+' min fa'):''}</span></span><b>${L?L.b.toFixed(2):'–.––'}<small> bar</small></b>
     <span class="sub tps">${st.t||'&nbsp;'}</span></div>`}
 function tpTiles(){$('#tpTiles').innerHTML=[0,1,2,3].map(w=>tpTileHtml(w,TP.last[w],tpState(w))).join('');
-  const n=TP.last.filter(Boolean).length;if(TP.scan||TP.sim)setChip('#stTp',n?`${n}/4 ruote · ${TP.sim?'simulazione':'in ascolto'}`:'In ascolto: nessun sensore abbinato',n===4?'ok':'warn')}
-function tpListLater(){clearTimeout(TP.lt);TP.lt=setTimeout(tpList,400)}
+  const n=TP.last.filter(Boolean).length;if(TP.scan||TP.sim||RX.ok)setChip('#stTp',n?`${n}/4 ruote · ${TP.sim?'simulazione':RX.ok?'ricevitore':'in ascolto'}`:'In ascolto: nessun sensore abbinato',n===4?'ok':'warn')}
+function tpListLater(){if(TP.lt)return;TP.lt=setTimeout(()=>{TP.lt=null;tpList();if(RX.on)rxSt()},400)}
 function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeElement;if(a&&el.contains(a)&&a.tagName==='SELECT')return;
   const near=$('#tpNear')&&$('#tpNear').checked,hideV=$('#tpHideV')&&$('#tpHideV').checked;
   const L=Object.values(TP.sens).filter(x=>!x.unk||((!near||(x.rssi??-999)>=-70)&&(!hideV||!x.vend))).sort((x,y)=>(x.unk-y.unk)||((y.rssi??-999)-(x.rssi??-999))).slice(0,30);
@@ -681,6 +695,7 @@ function tpInit(){['tpTf','tpTr','tpTol','tpAtm'].forEach(k=>{const v=ls(k,'');$
   document.querySelectorAll('[data-tpw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpw===TP.win));
   const cv=$('#tpC');cv.addEventListener('pointermove',tpCursor);cv.addEventListener('pointerdown',tpCursor);cv.addEventListener('pointerleave',()=>{TP.cur=null;$('#tpCur').classList.add('hide');tpDraw()});
   if(navigator.bluetooth&&navigator.bluetooth.requestLEScan)$('#tpFlag').classList.add('hide');
+  if(ls('tpRx',false)){$('#tpRx').checked=true;rxStart()}
   TP.last=[null,null,null,null];TP.hist.forEach(r=>{TP.last[r.w]={...r}});tpTiles();tpList();tpDraw();tpDiag();setInterval(()=>{tpTiles();if(TP.cur==null)tpDraw()},5000)}
 // assistenza: le letture arrivano dalla diretta della vettura
 function tpRemote(m){if(m.tg)TP.rc={tpTf:m.tg[0],tpTr:m.tg[1],tpTol:m.tg[2]};if(!Array.isArray(m.tp))return;const sk=(m.rx||Date.now())-(m.t||Date.now());let ch=false;
@@ -821,7 +836,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='bSync')sbSync();
   else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bRSens')remoteSens();else if(b.id==='bRCal')remoteCal();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
 $('#bTiles').addEventListener('change',drawMap);
-document.addEventListener('change',e=>{const t=e.target;
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tpRx'){lsSet('tpRx',t.checked);t.checked?rxStart():rxStop();return}
   if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
   if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync();linkStart()}return}
   if(t.id==='refSel'){const s=(S.sessAll||[]).find(x=>String(x.id)===t.value);$('#refAuto').checked=false;lsSet('refAuto',false);setRef(s||null).then(()=>{pubRef(t.value);hbNow()});return}
