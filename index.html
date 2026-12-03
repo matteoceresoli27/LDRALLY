@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v23</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v26</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -347,7 +347,7 @@ function stopSensors(){if(!S.sens)return;if(S.rec){toast('Registrazione in corso
   try{S.wake&&S.wake.release()}catch(e){}S.wake=null;const b=$('#bStart');b.textContent='Avvia sensori';b.disabled=false;b.classList.remove('hide');
   setChip('#stGps','GPS spento');setChip('#stImu','Sensori spenti');hbNow()}
 // all'apertura: se i permessi sono già stati dati, i sensori partono da soli
-async function autoStart(){if(S.mode!=='car'||S.sens)return;try{const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted')startSensors()}catch(e){}}
+async function autoStart(){if(S.mode!=='car'||S.sens)return;if(window.R4App){startSensors();return}try{const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted')startSensors()}catch(e){}}
 // assi dal tipo di supporto: avanti e destra nel sistema del telefono (x destra schermo, y alto schermo, z uscente dallo schermo)
 const MOUNTS={port:{f:[0,0,-1],r:[1,0,0]},landL:{f:[0,0,-1],r:[0,-1,0]},landR:{f:[0,0,-1],r:[0,1,0]},flat:{f:[0,1,0],r:[1,0,0]}};
 function applyMount(){const M=MOUNTS[S.mount],c=S.cal;if(!M||!c)return;const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -408,7 +408,7 @@ function launchTime(still){const a=S.pre.filter(x=>x.pt>(still||0));const f=a.fi
 function gateHit(A,B,G,Rm){if(!A||!B||!G)return null;const k=111320,c=Math.cos(G.lat*Math.PI/180),ax=(A.lon-G.lon)*k*c,ay=(A.lat-G.lat)*k,bx=(B.lon-G.lon)*k*c,by=(B.lat-G.lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
   if(L<0.25)return null;const t=-(ax*dx+ay*dy)/L;if(t<0||t>1)return null;const d=Math.hypot(ax+t*dx,ay+t*dy);return d<=Rm?{s:t,d}:null}
 function autoCheck(old){const g=S.gps,cur=S.lastFix;if(!g||!S.sens)return;const now=performance.now(),v=g.v*3.6;S.away=S.away||{};
-  S.stages.forEach(st=>{if(st.s&&S.away[st.id]===false&&hav(g.lat,g.lon,st.s.lat,st.s.lon)>300)delete S.away[st.id]});
+  S.stages.forEach(st=>{if(st.s&&S.away[st.id]===false&&hav(g.lat,g.lon,st.s.lat,st.s.lon)>50)delete S.away[st.id]});
   const ok=st=>S.away[st.id]!==false,ptAt=h=>old.pt+h.s*(cur.pt-old.pt);
   if(!S.rec){if(!S.auto||S.tm!=='ps'||!S.stages.length){S.armed=null;S.near=null;return}
     let best=null;S.stages.forEach(st=>{if(!st.s)return;const d=hav(g.lat,g.lon,st.s.lat,st.s.lon);if(!best||d<best.d)best={st,d}});S.near=best;
@@ -516,11 +516,13 @@ function db(){return new Promise((ok,ko)=>{if(DB)return ok(DB);const q=indexedDB
 async function saveSess(r,noSync){if(!noSync)setTimeout(()=>markDirty('sess',String(r.id)),50);const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(r);tx.oncomplete=ok;tx.onerror=ok})}
 async function allSess(){const d=await db();return new Promise(ok=>{const q=d.transaction('s').objectStore('s').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>ok([])})}
 async function delSess(id){setTimeout(()=>markDirty('sess',String(id)),50);if(S.cloudSess)delete S.cloudSess[String(id)];const d=await db();return new Promise(ok=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').delete(id);tx.oncomplete=ok})}
-function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,...(r.tp&&r.tp.length?[`# tp=${r.tp.map(x=>x.join(':')).join(';')}`,'# tp_format=t_s:ruota(0 AS 1 AD 2 PS 3 PD):bar:gradi_C']:[]),'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap'];
-  return h.concat(r.rows.map(x=>x.join(','))).join('\n')}
+function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,...(r.tp&&r.tp.length?[`# tp=${r.tp.map(x=>x.join(':')).join(';')}`,'# tp_format=t_s:ruota(0 AS 1 AD 2 PS 3 PD):bar:gradi_C']:[]),'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap,p_AS_bar,p_AD_bar,p_PS_bar,p_PD_bar,T_AS_C,T_AD_C,T_PS_C,T_PD_C'];
+  const tp=(r.tp||[]).slice().sort((a,b)=>a[0]-b[0]),cur=[null,null,null,null];let j=0;
+  return h.concat(r.rows.map(x=>{const t=+x[0];while(j<tp.length&&tp[j][0]<=t){cur[tp[j][1]]=tp[j];j++}
+    return x.slice(0,10).concat(cur.map(p=>p?(+p[2]).toFixed(3):''),cur.map(p=>p&&p[3]!=null?(+p[3]).toFixed(1):'')).join(',')})).join('\n')}
 async function listSess(){const loc=await allSess(),ids=new Set(loc.map(x=>String(x.id)));const L=loc.concat(Object.values(S.cloudSess||{}).filter(x=>!ids.has(String(x.id))).map(x=>({...x,cloud:true}))).sort((a,b)=>b.id-a.id);S.sessAll=L;refOptions();
   $('#sess').innerHTML=L.length?L.map(r=>`<div class="it"><div><b>${esc(r.name)}</b> · passaggio ${esc(r.pass)}<br><span class="sub">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · ${tfmt(r.dur)} · ${((r.dist||0)/1000).toFixed(2)} km · ${(r.laps||[]).length?r.laps.length+' tempi':'—'} · ${r.cloud?'☁ solo nel cloud':(S.cloudSess&&S.cloudSess[String(r.id)]?'☁ sincronizzata':'su questo telefono')}</span></div>
-    <div class="row"><button class="btn" type="button" data-dl="${r.id}">Scarica CSV</button><button class="btn" type="button" data-del="${r.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna sessione.</div>'}
+    <div class="row"><button class="btn" type="button" data-tpa="${r.id}">Pressioni</button><button class="btn" type="button" data-dl="${r.id}">Scarica CSV</button><button class="btn" type="button" data-del="${r.id}" style="color:#ff8a8f">Elimina</button></div></div>`).join(''):'<div class="sub">Nessuna sessione.</div>'}
 async function download(id){let r=(await allSess()).find(x=>x.id===+id);if(!r){r=await sessFromCloud(id);if(!r)return}
   if(APP&&window.R4App.saveFile){const nm=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';toast(window.R4App.saveFile(nm,csv(r)));return}const b=new Blob([csv(r)],{type:'text/csv'}),a=document.createElement('a');
   a.href=URL.createObjectURL(b);a.download=(r.name+'_P'+r.pass).replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -658,6 +660,35 @@ function tpAsk(id){if(String(id).startsWith('SIM')||TP.ign.includes(id)||TP.aski
     if(w<0){TP.ign.push(id);lsSet('tpIgn',TP.ign);toast('Sensore ignorato');return}
     tpAssign(id,w);toast(`Sensore assegnato a ${TPW[w]}: lo ricordo`);if(s.lastP)tpReading(id,s.lastP)});
   document.body.appendChild(box)}
+// Analisi pressioni di una prova: grafico nel tempo + tabella per ruota. La scala usa solo i sensori che hanno dati validi.
+async function tpAnalyze(id){let r=(await allSess()).find(x=>x.id===+id);if(!r)r=await sessFromCloud(id);if(!r){toast('Sessione non trovata');return}
+  const tp=(r.tp||[]).filter(p=>p&&p.length>=3).sort((a,b)=>a[0]-b[0]),dur=r.dur||r.time||(tp.length?tp[tp.length-1][0]:0);
+  const per=[0,1,2,3].map(w=>tp.filter(p=>p[1]===w&&p[2]>=0.3));
+  const row=(w,P)=>{if(!P.length)return`<tr><td style="color:${TPC[w]}"><b>${TPW[w]}</b></td><td colspan="6" style="opacity:.6">nessun dato (sensore assente o non funzionante)</td></tr>`;
+    const b=P.map(p=>p[2]),mn=Math.min(...b),mx=Math.max(...b),a=b[0],z=b[b.length-1],tc=P.filter(p=>p[3]!=null).map(p=>p[3]);
+    return`<tr><td style="color:${TPC[w]}"><b>${TPW[w]}</b></td><td>${a.toFixed(2)}</td><td>${mn.toFixed(2)}</td><td>${mx.toFixed(2)}</td><td>${z.toFixed(2)}</td><td><b>${(z-a>=0?'+':'')+(z-a).toFixed(2)}</b></td><td>${tc.length?Math.round(Math.min(...tc))+'→'+Math.round(Math.max(...tc))+' °C':'—'}</td></tr>`};
+  const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9998;display:flex;align-items:center;justify-content:center;padding:10px';
+  box.innerHTML=`<div style="background:#0f1210;border:1px solid #2a332c;border-radius:14px;padding:12px;width:100%;max-width:900px;max-height:96vh;overflow:auto;color:#e8ede9">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>Pressioni · ${esc(r.name)} · passaggio ${esc(r.pass)}</b><button type="button" data-x style="background:none;border:1px solid #444;color:#ddd;border-radius:8px;padding:6px 12px">Chiudi</button></div>
+    <div class="sub" style="margin:4px 0 8px">${new Date(r.date).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})} · durata ${tfmt(dur)} · ${tp.length} letture</div>
+    ${tp.length?`<canvas id="tpaC" style="width:100%;height:280px;display:block"></canvas><div id="tpaCur" class="sub" style="min-height:18px;margin:4px 0"></div>
+    <table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px;text-align:center"><tr style="opacity:.7"><td></td><td>inizio</td><td>min</td><td>max</td><td>fine</td><td>Δ</td><td>temp.</td></tr>${per.map((P,w)=>row(w,P)).join('')}</table>`:'<div class="sub">In questa prova non sono state registrate pressioni.</div>'}</div>`;
+  box.addEventListener('click',e=>{if(e.target===box||e.target.closest('[data-x]'))box.remove()});document.body.appendChild(box);if(!tp.length)return;
+  const cv=box.querySelector('#tpaC'),laps=(r.laps||[]).reduce((a,l)=>(a.push((a.length?a[a.length-1]:0)+l),a),[]);
+  const draw=cur=>{const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+    const ok=per.flat().map(p=>p[2]);let lo=Math.min(...ok),hi=Math.max(...ok);if(hi-lo<0.2){const m=(hi+lo)/2;lo=m-0.1;hi=m+0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
+    const t1=Math.max(dur,tp[tp.length-1][0],1),L=46,R=10,T=8,B=22,X=t=>L+t/t1*(W-L-R),Y=b=>T+(hi-b)/(hi-lo)*(H-T-B);
+    const nmax=Math.max(2,Math.min(8,Math.floor((H-T-B)/22))),step=[0.01,0.02,0.05,0.1,0.2,0.5,1].find(s=>(hi-lo)/s<=nmax)||1;x.font='600 11px ui-monospace,monospace';x.textAlign='right';x.textBaseline='middle';
+    for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){x.strokeStyle='#283029';x.beginPath();x.moveTo(L,Y(v));x.lineTo(W-R,Y(v));x.stroke();x.fillStyle='#9aa49c';x.fillText(v.toFixed(2),L-5,Y(v))}
+    const ts=[5,10,15,30,60,120,300,600].find(s=>t1/s<=7)||600;x.textAlign='center';x.textBaseline='top';
+    for(let s=0;s<=t1;s+=ts){x.strokeStyle='#1c221d';x.beginPath();x.moveTo(X(s),T);x.lineTo(X(s),H-B);x.stroke();x.fillStyle='#9aa49c';x.fillText(tfmt(s).replace(/\.\d$/,''),X(s),H-B+5)}
+    x.setLineDash([4,4]);x.strokeStyle='#ffffff55';laps.forEach(t=>{x.beginPath();x.moveTo(X(t),T);x.lineTo(X(t),H-B);x.stroke()});x.setLineDash([]);
+    x.save();x.beginPath();x.rect(L,T,W-L-R,H-T-B);x.clip();
+    per.forEach((P,w)=>{if(!P.length)return;x.strokeStyle=TPC[w];x.lineWidth=2;x.beginPath();P.forEach((p,i)=>{i?x.lineTo(X(p[0]),Y(p[2])):x.moveTo(X(p[0]),Y(p[2]))});x.lineTo(X(t1),Y(P[P.length-1][2]));x.stroke();
+      x.fillStyle=TPC[w];P.forEach(p=>{x.beginPath();x.arc(X(p[0]),Y(p[2]),2.4,0,7);x.fill()})});x.restore();
+    if(cur!=null){const t=Math.max(0,Math.min(t1,(cur-L)/(W-L-R)*t1));x.strokeStyle='#fff';x.beginPath();x.moveTo(X(t),T);x.lineTo(X(t),H-B);x.stroke();
+      box.querySelector('#tpaCur').innerHTML=tfmt(t)+' · '+per.map((P,w)=>{const q=P.filter(p=>p[0]<=t).pop();return`<span style="color:${TPC[w]}">${TPW[w]} ${q?q[2].toFixed(2):'–'}</span>`}).join(' · ')}};
+  draw(null);const mv=e=>{const b=cv.getBoundingClientRect();draw(e.clientX-b.left)};cv.addEventListener('pointermove',mv);cv.addEventListener('pointerdown',mv)}
 function tpSeed(r){const off=performance.now()-Date.now();TP.lastRec=null;r.tp=TP.hist.filter(x=>x.ms+off>=r.t0).map(x=>[+((x.ms+off-r.t0)/1000).toFixed(2),x.w,x.b,x.c])}
 function tpState(w){const L=TP.last[w];if(!L)return{cls:'',t:'nessun dato'};const cf=tpCfg(),tg=w<2?cf.tf:cf.tr,age=(Date.now()-L.ms)/1000;
   if(TP.alarm[w])return{cls:'bad',t:'CALO RAPIDO'};if(age>300)return{cls:'old',t:'dato vecchio'};
@@ -701,7 +732,8 @@ function tpSeries(){const win=TP.win,now=Date.now();let t0,t1=now,rec=null;
   return{t0,t1,pts}}
 function tpDraw(){const cv=$('#tpC');if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);const {t0,t1,pts}=tpSeries(),cf=tpCfg();TP.view={t0,t1,pts};
-  const all=pts.flat().map(p=>p.b).concat([cf.tf,cf.tr].filter(v=>!isNaN(v)));let lo=all.length?Math.min(...all):1.6,hi=all.length?Math.max(...all):2.2;
+  const nowMs=Date.now(),okW=pts.map((P,w)=>{const L=TP.last[w];return P.some(p=>p.b>=0.3)&&(TP.win==='rec'||(L&&nowMs-L.ms<300e3))});
+  const all=pts.flatMap((P,w)=>okW[w]?P.filter(p=>p.b>=0.3).map(p=>p.b):[]).concat([cf.tf,cf.tr].filter(v=>!isNaN(v)));let lo=all.length?Math.min(...all):1.6,hi=all.length?Math.max(...all):2.2;
   if(hi-lo<0.2){const m=(hi+lo)/2;lo=m-0.1;hi=m+0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
   const L=46,R=8,T=8,B=22,X=t=>L+(t-t0)/Math.max(1,t1-t0)*(W-L-R),Y=b=>T+(hi-b)/(hi-lo)*(H-T-B);TP.ax={X,Y,L,R,T,B,W,H,lo,hi};
   const nmax=Math.max(2,Math.min(7,Math.floor((H-T-B)/18))),step=[0.01,0.02,0.05,0.1,0.2,0.5,1].find(s=>(hi-lo)/s<=nmax)||1;x.font='600 11px ui-monospace,monospace';x.textAlign='right';x.textBaseline='middle';
@@ -710,8 +742,9 @@ function tpDraw(){const cv=$('#tpC');if(!cv)return;const W=cv.clientWidth,H=cv.c
   for(let s=Math.ceil(0/ts)*ts;s<=span;s+=ts){const xx=X(t0+s*1000);x.strokeStyle='#1c221d';x.beginPath();x.moveTo(xx,T);x.lineTo(xx,H-B);x.stroke();
     x.fillStyle='#9aa49c';{const q=Math.round(span-s);x.fillText(TP.win==='rec'?tfmt(s).replace(/\.\d$/,''):q===0?'ora':'−'+(q>=60?Math.floor(q/60)+':'+String(q%60).padStart(2,'0'):q+' s'),xx,H-B+5)}}
   x.setLineDash([5,4]);[[cf.tf,'#27e03d'],[cf.tr,'#f3b23b']].forEach(([v,c])=>{if(isNaN(v)||v<lo||v>hi)return;x.strokeStyle=c+'88';x.beginPath();x.moveTo(L,Y(v));x.lineTo(W-R,Y(v));x.stroke()});x.setLineDash([]);
+  x.save();x.beginPath();x.rect(L,T,W-L-R,H-T-B);x.clip();
   pts.forEach((P,w)=>{if(!P.length)return;x.strokeStyle=TPC[w];x.lineWidth=2;x.beginPath();P.forEach((p,i)=>{const xx=X(p.ms),yy=Y(p.b);i?x.lineTo(xx,yy):x.moveTo(xx,yy)});
-    const lp=P[P.length-1];if(TP.win!=='rec'||S.rec){x.lineTo(X(t1),Y(lp.b))}x.stroke();x.fillStyle=TPC[w];P.forEach(p=>{if(p.carry)return;x.beginPath();x.arc(X(p.ms),Y(p.b),2.6,0,7);x.fill()})});
+    const lp=P[P.length-1];if(TP.win!=='rec'||S.rec){x.lineTo(X(t1),Y(lp.b))}x.stroke();x.fillStyle=TPC[w];P.forEach(p=>{if(p.carry)return;x.beginPath();x.arc(X(p.ms),Y(p.b),2.6,0,7);x.fill()})});x.restore();
   if(!pts.some(P=>P.length)){x.fillStyle='#9aa49c';x.textAlign='center';x.textBaseline='middle';x.font='600 13px system-ui';x.fillText('Nessuna lettura in questa finestra',W/2,H/2)}
   if(TP.cur!=null){const xx=TP.cur;x.strokeStyle='#f1f4f0';x.lineWidth=1;x.beginPath();x.moveTo(xx,T);x.lineTo(xx,H-B);x.stroke()}}
 function tpCursor(e){const cv=$('#tpC'),A=TP.ax,V=TP.view;if(!A||!V)return;const rc=cv.getBoundingClientRect(),px=Math.max(A.L,Math.min(A.W-A.R,e.clientX-rc.left));TP.cur=px;
@@ -849,6 +882,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.view)setView(b.dataset.view);
   else if(b.dataset.tm){if(S.rec){toast('Ferma prima la registrazione');return}S.tm=b.dataset.tm;lsSet('tm',S.tm);document.querySelectorAll('[data-tm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.tm===S.tm))}
   else if(b.dataset.dl)download(b.dataset.dl);
+  else if(b.dataset.tpa)tpAnalyze(b.dataset.tpa);
   else if(b.dataset.del){if(b.dataset.armed){delSess(+b.dataset.del).then(listSess)}else{b.dataset.armed=1;b.textContent='Conferma';setTimeout(()=>{b.dataset.armed='';b.textContent='Elimina'},3000)}}
   else if(b.id==='bStart'){startSensors();if(S.link&&S.link.ok)S.link.pub(topicSens(S.linkCode),JSON.stringify({cmd:'sens',on:true,t:Date.now(),by:'car'}),true)}else if(b.id==='bCal')calibrate();else if(b.id==='bFin')setFin();
   else if(b.id==='bRec')S.rec?stopRec():startRec();
@@ -886,7 +920,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navig
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;const go=()=>{if(S.rec){setTimeout(go,5000);return}location.reload()};go()})}
-window.__TP=TP;window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
+window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
 </script>
 </body></html>
