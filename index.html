@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v36</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v37</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -494,7 +494,13 @@ function stagesUI(){const pt=(st,k,l)=>`<div class="field"><label>${l}</label><d
 function launchTime(still){const a=S.pre.filter(x=>x.pt>(still||0));const f=a.find(x=>(x.v||0)>3||x.gl>0.15);return f?Math.max(still||0,f.pt-100):(still||performance.now()-1000)}
 // passaggio su una linea: punto più vicino del tratto fra due posizioni GPS consecutive, perpendicolare al punto salvato
 function gateHit(A,B,G,Rm){if(!A||!B||!G)return null;const k=111320,c=Math.cos(G.lat*Math.PI/180),ax=(A.lon-G.lon)*k*c,ay=(A.lat-G.lat)*k,bx=(B.lon-G.lon)*k*c,by=(B.lat-G.lat)*k,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;
-  if(L<0.25)return null;const t=-(ax*dx+ay*dy)/L;if(t<0||t>1)return null;const d=Math.hypot(ax+t*dx,ay+t*dy);return d<=Rm?{s:t,d}:null}
+  if(L<0.25)return null;const t=-(ax*dx+ay*dy)/L,dA=Math.hypot(ax,ay),dB=Math.hypot(bx,by);
+  if(t>=0&&t<=1){GATEP.delete(G);const d=Math.hypot(ax+t*dx,ay+t*dy);return d<=Rm?{s:t,d}:null}
+  // punto GPS caduto proprio sulla linea (o curva sul punto): la proiezione esce dal tratto prima (t>1) e da quello dopo (t<0) → passaggio sul punto in comune
+  if(t>1){if(dB<=Rm)GATEP.set(G,B.pt);return null}
+  if(GATEP.get(G)===A.pt&&dA<=Rm){GATEP.delete(G);return {s:0,d:dA}}
+  return null}
+const GATEP=new WeakMap();
 function autoCheck(old){const g=S.gps,cur=S.lastFix;if(!g||!S.sens)return;const now=performance.now(),v=g.v*3.6;S.away=S.away||{};
   S.stages.forEach(st=>{if(st.s&&S.away[st.id]===false&&hav(g.lat,g.lon,st.s.lat,st.s.lon)>50)delete S.away[st.id]});
   const ok=st=>S.away[st.id]!==false,ptAt=h=>old.pt+h.s*(cur.pt-old.pt);
