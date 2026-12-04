@@ -148,7 +148,7 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v34</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v35</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -348,12 +348,14 @@ function setChip(id,t,c){const e=$(id);e.textContent=t;e.className='chip '+(c||'
 async function startSensors(){
   if(S.sens)return;S.sens=true;$('#bStart').textContent='Sensori attivi';$('#bStart').disabled=true;$('#bStart').classList.add('hide');
   if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}
-  window.addEventListener('devicemotion',onMotion);
-  if(navigator.geolocation)S.watch=navigator.geolocation.watchPosition(onGps,e=>setChip('#stGps','GPS: '+(e.code===1?'permesso negato':'non disponibile'),'bad'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
+  S.nat=!!(window.R4App&&R4App.version&&R4App.version()>=3&&R4App.sensors);
+  if(S.nat){try{R4App.sensors(true)}catch(e){S.nat=false}}
+  if(!S.nat)window.addEventListener('devicemotion',onMotion);
+  if(S.nat)setChip('#stGps','GPS: in attesa del segnale…','warn');else if(navigator.geolocation)S.watch=navigator.geolocation.watchPosition(onGps,e=>setChip('#stGps','GPS: '+(e.code===1?'permesso negato':'non disponibile'),'bad'),{enableHighAccuracy:true,maximumAge:0,timeout:15000});
   else setChip('#stGps','GPS non disponibile','bad');
   wake();clearInterval(S.hzT);S.hzT=setInterval(()=>{const n=S.mcount||0;S.mcount=0;S.hzLast=n;if(n)setChip('#stImu',`Accelerometro ${n} Hz`,n>=20?'ok':'warn');else setChip('#stImu','Accelerometro bloccato: Chrome → lucchetto → Impostazioni sito → Sensori di movimento → Consenti','bad')},1000);
   if(S.cal){setTimeout(hbNow,300);applyMount();if(S.theta!=null){S.alOk=true;setChip('#stAl',S.mount==='auto'?'Assi allineati (salvati)':'Assi dal supporto','ok')}}else toast('Scegli il supporto e, a vettura ferma, premi "Calibra"')}
-function stopSensors(){if(!S.sens)return;if(S.rec){toast('Registrazione in corso: sensori lasciati attivi');return}S.sens=false;window.removeEventListener('devicemotion',onMotion);
+function stopSensors(){if(!S.sens)return;if(S.rec){toast('Registrazione in corso: sensori lasciati attivi');return}S.sens=false;window.removeEventListener('devicemotion',onMotion);if(S.nat){try{R4App.sensors(false)}catch(e){}S.nat=false}
   if(S.watch!=null&&navigator.geolocation)navigator.geolocation.clearWatch(S.watch);S.watch=null;clearInterval(S.hzT);S.imuSeen=false;S.gps=null;
   try{S.wake&&S.wake.release()}catch(e){}S.wake=null;const b=$('#bStart');b.textContent='Avvia sensori';b.disabled=false;b.classList.remove('hide');
   setChip('#stGps','GPS spento');setChip('#stImu','Sensori spenti');hbNow()}
@@ -365,6 +367,10 @@ function applyMount(){const M=MOUNTS[S.mount],c=S.cal;if(!M||!c)return;const dot
   const uf=dot(M.f,c.e1),vf=dot(M.f,c.e2);if(Math.hypot(uf,vf)<0.3){setChip('#stAl','Supporto non coerente con la calibrazione: controlla la scelta','bad');return}
   S.theta=Math.atan2(vf,uf);const p=[0,1,2].map(i=>-Math.sin(S.theta)*c.e1[i]+Math.cos(S.theta)*c.e2[i]);S.latSign=dot(M.r,p)>=0?1:-1;
   lsSet('theta',S.theta);lsSet('latSign',S.latSign);S.alOk=true;setChip('#stAl','Assi dal supporto','ok')}
+// GPS e accelerometro dall'app Android: arrivano anche a schermo bloccato, e fanno girare il ciclo della vettura
+window.__nMot=a=>{if(!S.sens||!S.nat)return;for(const r of a)onMotion({accelerationIncludingGravity:{x:r[0],y:r[1],z:r[2]}});if(performance.now()-(S.clT||0)>150)carLoop()};
+window.__nGps=g=>{if(!S.sens||!S.nat)return;onGps({coords:{latitude:g.la,longitude:g.lo,accuracy:g.ac,speed:g.v,heading:g.v!=null&&g.v>0.5?g.h:null,altitude:g.al},timestamp:g.t})};
+window.__nGpsOff=()=>setChip('#stGps','GPS spento nel telefono: attiva la posizione','bad');
 async function wake(){try{if('wakeLock' in navigator)S.wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.sens)wake()});
 function calibrate(){if(!S.sens){toast('Avvia prima i sensori');return}S.calib=[];setChip('#stAl','Calibro… non muovere la vettura','warn');
@@ -905,7 +911,7 @@ function psPrep(){let el=$('#psPrep');const on=S.mode==='car'&&!S.rec&&S.armed&&
     try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
   $('#psPrepN').textContent=st.name;const d=S.near&&S.near.st&&S.near.st.id===st.id?Math.round(S.near.d):null;
   $('#psPrepD').textContent=(d!=null?`al via: ${d} m`:'')+(S.armed.still?' · fermo, pronto':'')}
-function carLoop(){psPrep();const g=S.gps,r=S.rec;
+function carLoop(){S.clT=performance.now();psPrep();const g=S.gps,r=S.rec;
   $('#vSpd').innerHTML=(g?Math.round(g.v*3.6):0)+'<small>km/h</small>';
   const el=r?(performance.now()-r.t0)/1000:null;$('#vTmr').textContent=r?(r.mode==='laps'&&r.lastCross!=null?tfmt(el-r.lastCross):tfmt(el)):'0:00.0';
   $('#vSub').textContent=r?`${r.name} · P${r.pass} · ${r.mode==='laps'?(r.lastCross==null?'attesa traguardo':'giro '+(r.laps.length+1)):(r.splits&&r.splits.length?'giro '+(r.splits.length+1):'PS')}`:(S.armed?'Al via: '+((S.stages.find(x=>x.id===S.armed.id)||{}).name||''):'Pronto');psChip();
@@ -1022,7 +1028,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navig
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
   // arriva una versione nuova: si ricarica da sola, ma mai durante una registrazione
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;const go=()=>{if(S.rec){setTimeout(go,5000);return}location.reload()};go()})}
-window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze,tpSeed,allSess};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
+window.__TP=TP;window.__dbg={saveSess,listSess,csv,tpAnalyze,tpSeed,allSess,S,startRec,stopRec,stopSensors};window.__tpAdv=tpAdv;window.__tpReading=tpReading;window.__R4=S;window.__B=B;window.__onGps=onGps;window.__onMotion=onMotion;window.__MQ=MQ;
 }
 </script>
 </body></html>
