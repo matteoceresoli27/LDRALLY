@@ -146,9 +146,14 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:var(--ink);padding:10px 18px;font-weight:700;border-radius:4px;z-index:9}
 body.drive .setup{display:none}
+.offbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.offh{font-weight:800;margin-bottom:4px}
+.offr{display:grid;grid-template-columns:34px 1fr 96px auto 80px 1fr;gap:8px;align-items:center;padding:4px 0}
+.offr input{min-height:38px;padding:6px 8px}
+@media(max-width:560px){.offr{grid-template-columns:34px 1fr 88px;}.offr>span.sub:nth-of-type(2){grid-column:2}}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v37</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v38</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -217,6 +222,9 @@ body.drive .setup{display:none}
         <div class="field"><label for="tpTr">Obiettivo a caldo posteriori (bar)</label><input id="tpTr" inputmode="decimal" placeholder="es. 1.90"></div>
         <div class="field"><label for="tpTol">Tolleranza ± (bar)</label><input id="tpTol" inputmode="decimal" placeholder="0.10"></div>
         <div class="field"><label for="tpAtm">Pressione atmosferica (mbar)</label><input id="tpAtm" inputmode="numeric" placeholder="1013"></div></div>
+      <div class="offbox"><div class="offh">Correzione rispetto al manometro del team</div>
+        <div class="sub" style="margin-bottom:6px">Misura la ruota con il vostro manometro e scrivi il valore: l'app calcola da sola la correzione per quel sensore. Oppure scrivi direttamente la correzione (es. +0.05). Vale per tempo reale, grafici e registrazioni.</div>
+        <div id="tpOffT"></div></div>
       <div class="list" id="tpList"></div>
       <div class="note">Ogni sensore trovato compare qui sotto con pressione e frequenza di invio: scegli a quale ruota appartiene (per riconoscerlo sgonfia un attimo una ruota e guarda quale valore scende). Formati letti: DJTPMS, TPMS con servizio FBB0 e sensori "BR". Le pressioni sono relative (manometro): per i sensori che inviano la pressione assoluta l'app sottrae la pressione atmosferica impostata.</div>
       <div class="note w" id="tpFlag">Su Chrome per Android la ricerca dei sensori richiede una sola impostazione: apri <b>chrome://flags</b>, cerca <b>Experimental Web Platform features</b>, mettilo su <b>Enabled</b> e riavvia Chrome. Concedi poi a Chrome i permessi Posizione e Dispositivi nelle vicinanze.</div>
@@ -616,7 +624,7 @@ async function delSess(id){setTimeout(()=>markDirty('sess',String(id)),50);if(S.
 function tpFull(r){const tp=(r.tp||[]).filter(p=>p&&p.length>=3).slice().sort((a,b)=>a[0]-b[0]),t0=Date.parse(r.date);if(!isFinite(t0))return tp;
   const pre=[];[0,1,2,3].forEach(w=>{if(tp.some(p=>p[1]===w&&p[0]<=0.5))return;const L=TP.hist.filter(x=>x.w===w&&!x.sim&&x.ms<t0&&x.ms>t0-4*3600e3);if(L.length){const x=L[L.length-1];pre.push([0,w,x.b,x.c])}});
   return pre.concat(tp)}
-function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,...(r.tp&&r.tp.length?[`# tp=${r.tp.map(x=>x.join(':')).join(';')}`,'# tp_format=t_s:ruota(0 AS 1 AD 2 PS 3 PD):bar:gradi_C']:[]),'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap,p_AS_bar,p_AD_bar,p_PS_bar,p_PD_bar,T_AS_C,T_AD_C,T_PS_C,T_PD_C'];
+function csv(r){const h=['# R4LIVE v1',`# name=${r.name}`,`# pass=${r.pass}`,`# mode=${r.mode}`,`# date=${r.date}`,`# laps=${r.laps.map(x=>x.toFixed(2)).join(';')}`,`# time=${(r.time||r.dur||0).toFixed(2)}`,`# events=${(r.ev||[]).join(' | ')}`,...([0,1,2,3].some(w=>tpOff(w))?[`# tpoff=${TPW.map((n,w)=>n+':'+tpOff(w).toFixed(2)).join(';')}`]:[]),...(r.tp&&r.tp.length?[`# tp=${r.tp.map(x=>x.join(':')).join(';')}`,'# tp_format=t_s:ruota(0 AS 1 AD 2 PS 3 PD):bar:gradi_C']:[]),'t,lat,lon,speed_kmh,heading,dist_m,glong,glat,gvert,lap,p_AS_bar,p_AD_bar,p_PS_bar,p_PD_bar,T_AS_C,T_AD_C,T_PS_C,T_PD_C'];
   const tp=tpFull(r),cur=[null,null,null,null];let j=0;
   return h.concat(r.rows.map(x=>{const t=+x[0];while(j<tp.length&&tp[j][0]<=t){cur[tp[j][1]]=tp[j];j++}
     return x.slice(0,10).concat(cur.map(p=>p?(+p[2]).toFixed(3):''),cur.map(p=>p&&p[3]!=null?(+p[3]).toFixed(1):'')).join(',')})).join('\n')}
@@ -661,6 +669,15 @@ function pubNow(force){if(!S.liveOn||!S.link)return;const now=Date.now(),ms=+$('
 const TPW=['AS','AD','PS','PD'],TPC=['#27e03d','#7fb4ff','#f3b23b','#ff6bd5'];
 const TP={map:ls('tpMap',{}),sens:{},last:[null,null,null,null],hist:ls('tpHist',[]).filter(x=>Date.now()-x.ms<4*3600e3),win:ls('tpWin','600'),scan:null,sim:null,cur:null,alarm:[0,0,0,0]};
 const tpNum=(k,d)=>{const v=parseFloat(String(ls(k,'')).replace(',','.'));return !isNaN(v)?v:TP.rc&&TP.rc[k]!=null?TP.rc[k]:d};
+// correzione rispetto al manometro del team: bar da sommare alla lettura del sensore, per ruota
+const tpOff=w=>{const o=TP.off||(TP.off=(()=>{const v=ls('tpOff',null);return Array.isArray(v)&&v.length===4?v.map(x=>+x||0):[0,0,0,0]})());return +o[w]||0};
+function tpOffSet(w,v){tpOff(0);TP.off[w]=Math.round((+v||0)*100)/100;lsSet('tpOff',TP.off);
+  TP.last=TP.last.map((L,i)=>L&&L.rb!=null?{...L,b:+(L.rb+tpOff(i)).toFixed(3)}:L);tpOffUI();tpTiles();tpDraw()}
+function tpOffUI(){const el=$('#tpOffT');if(!el)return;el.innerHTML=TPW.map((n,w)=>{const L=TP.last[w],raw=L&&L.rb!=null?L.rb:null,o=tpOff(w);
+  return `<div class="offr"><b style="color:${TPC[w]}">${n}</b><span class="sub">sensore ${raw!=null?raw.toFixed(2):'—'}</span>
+  <input data-man="${w}" inputmode="decimal" placeholder="manometro" aria-label="Lettura manometro ${n}">
+  <span class="sub">correzione</span><input data-off="${w}" inputmode="decimal" value="${o?(o>0?'+':'')+o.toFixed(2):''}" placeholder="0.00" aria-label="Correzione ${n} in bar">
+  <span class="sub">→ ${raw!=null?(raw+o).toFixed(2):'—'} bar</span></div>`}).join('')}
 const tpCfg=()=>({tf:tpNum('tpTf',NaN),tr:tpNum('tpTr',NaN),tol:tpNum('tpTol',0.10)||0.10,atm:(parseFloat(ls('tpAtm','1013'))||1013)/1000});
 const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(' ');
 // dati del costruttore come arriverebbero via radio: i primi due byte sono quelli che il browser usa come "company id"
@@ -740,7 +757,7 @@ function tpReading(id,p){const now=Date.now(),s=TP.sens[id]||(TP.sens[id]={id,n:
   if(s.ms&&s.b!=null){const d=(now-s.ms)/1000;if(d>0.3)s.iv=s.iv==null?d:s.iv*0.7+d*0.3}
   Object.assign(s,{name:p.name,proto:p.proto,b:p.b,c:p.c,bat:p.bat,rssi:p.rssi,raw:p.raw?hex(p.raw):'',ms:now,unk:false});s.n++;
   s.lastP=p;const w=TP.map[id];if(w==null||w<0){tpListLater();tpAsk(id);return}
-  const r={ms:now,w,b:+p.b.toFixed(3),c:p.c!=null?+(+p.c).toFixed(1):null};if(String(id).startsWith('SIM'))r.sim=1;TP.last[w]={...r,bat:p.bat,iv:s.iv,id};TP.hist.push(r);if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);
+  const r={ms:now,w,b:+(p.b+tpOff(w)).toFixed(3),c:p.c!=null?+(+p.c).toFixed(1):null};if(String(id).startsWith('SIM'))r.sim=1;TP.last[w]={...r,rb:+p.b,bat:p.bat,iv:s.iv,id};if($('#tpOffT')&&!$('#tpOffT').contains(document.activeElement))tpOffUI();TP.hist.push(r);if(TP.hist.length>20000)TP.hist.splice(0,TP.hist.length-20000);
   // calo rapido: più di 0,20 bar sotto il massimo dell'ultimo minuto
   const mx=Math.max(...TP.hist.filter(x=>x.w===w&&now-x.ms<60000).map(x=>x.b));if(mx-r.b>0.2){if(!TP.alarm[w])toast(`${TPW[w]}: calo di pressione ${(mx-r.b).toFixed(2)} bar!`);TP.alarm[w]=now}else if(TP.alarm[w]&&now-TP.alarm[w]>60000)TP.alarm[w]=0;
   if(S.rec){const rr=S.rec;(rr.tp=rr.tp||[]).push([+((performance.now()-rr.t0)/1000).toFixed(2),w,+r.b.toFixed(3),r.c])}
@@ -809,8 +826,8 @@ function tpList(){const el=$('#tpList');if(!el)return;const a=document.activeEle
     <span class="sub">${s.unk?`${s.n||0} pacchetti${s.chg?' · <b style="color:var(--amb)">dati cambiati '+s.chg+' volte</b>':''}${s.vend?' · '+esc(s.vend):''}${s.uuids?' · uuid '+esc(s.uuids):''}${s.raw?'<br>mfr '+esc(s.raw):''}${s.svc?'<br>svc '+esc(s.svc):''}`:(s.b!=null?s.b.toFixed(2)+' bar · '+(s.c!=null?Math.round(s.c)+' °C · ':'')+(s.iv?'ogni '+s.iv.toFixed(1)+' s · ':'')+s.n+' letture · ultima '+Math.round((Date.now()-s.ms)/1000)+' s fa · batt. '+esc(s.bat||''):'')+(s.nUnp?`<br><b style="color:var(--amb)">${s.nUnp} pacchetti NON letti</b> (ultimo ${Math.round((Date.now()-s.msUnp)/1000)} s fa): ${esc(s.lastUnp)}`:'')}</span>${!s.unk&&s.raw?`<br><span class="sub" style="font-size:11px">${esc(s.raw)}</span>`:''}</span>
     ${s.unk?'':`<select data-tpid="${esc(s.id)}" style="width:auto"><option value="-1">Non usato</option>${TPW.map((n,i)=>`<option value="${i}" ${TP.map[s.id]===i?'selected':''}>${n}</option>`).join('')}</select>`}</div>`).join(''):'<div class="sub">Nessun sensore ancora: premi "Cerca sensori Bluetooth" con le ruote gonfie (molti sensori trasmettono solo sotto pressione e si svegliano quando la ruota gira).</div>'}
 function tpAssign(id,w){Object.keys(TP.map).forEach(k=>{if(TP.map[k]===w&&w>=0)delete TP.map[k]});if(w<0)delete TP.map[id];else TP.map[id]=w;lsSet('tpMap',Object.fromEntries(Object.entries(TP.map).filter(([k])=>!k.startsWith('SIM'))));
-  if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+sn.b.toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
-  TP.last=[null,null,null,null];Object.values(TP.sens).forEach(s=>{const x=TP.map[s.id];if(x!=null&&s.b!=null)TP.last[x]={ms:s.ms,w:x,b:s.b,c:s.c,bat:s.bat,iv:s.iv,id:s.id}});tpTiles();tpDraw();tpList()}
+  if(w>=0){const sn=TP.sens[id];if(sn&&sn.b!=null){TP.hist.push({ms:sn.ms,w,b:+(sn.b+tpOff(w)).toFixed(3),c:sn.c!=null?+(+sn.c).toFixed(1):null});TP.hist.sort((a,b)=>a.ms-b.ms)}}
+  TP.last=[null,null,null,null];Object.values(TP.sens).forEach(s=>{const x=TP.map[s.id];if(x!=null&&s.b!=null)TP.last[x]={ms:s.ms,w:x,b:+(s.b+tpOff(x)).toFixed(3),rb:s.b,c:s.c,bat:s.bat,iv:s.iv,id:s.id}});tpTiles();tpDraw();tpList()}
 function tpDiag(){const bt=navigator.bluetooth,el=$('#tpDiag');if(!el)return;if(APP){el.textContent='';return}
   el.textContent=`Diagnostica: Bluetooth nel browser ${bt?'sì':'NO'} · ricerca sensori (impostazione Chrome) ${bt&&bt.requestLEScan?'attiva':'NON attiva'}${TP.scan?` · in ascolto: ${TP.nAdv||0} pacchetti da ${TP.devs?TP.devs.size:0} dispositivi Bluetooth`:''}`}
 function tpDiagLater(){if(TP.dT)return;TP.dT=setTimeout(()=>{TP.dT=null;tpDiag()},700)}
@@ -855,7 +872,7 @@ function tpCursor(e){const cv=$('#tpC'),A=TP.ax,V=TP.view;if(!A||!V)return;const
   const s=(V.t1-t)/1000,lab=TP.win==='rec'?tfmt((t-V.t0)/1000):(s<60?'−'+Math.round(s)+' s':'−'+(s/60).toFixed(1)+' min')+' · '+new Date(t).toLocaleTimeString('it-IT');
   const c=$('#tpCur');c.innerHTML=`<b>${lab}</b>`+vals.map((p,w)=>`<span style="color:${TPC[w]}">${TPW[w]} ${p?p.b.toFixed(2):'–'}${p&&p.c!=null?' · '+Math.round(p.c)+'°':''}</span>`).join('');
   c.classList.remove('hide');c.style.left=(px>A.W/2?Math.max(0,px-c.offsetWidth-8):px+8)+'px';tpDraw()}
-function tpInit(){['tpTf','tpTr','tpTol','tpAtm'].forEach(k=>{const v=ls(k,'');$('#'+k).value=v});
+function tpInit(){setTimeout(tpOffUI,0);['tpTf','tpTr','tpTol','tpAtm'].forEach(k=>{const v=ls(k,'');$('#'+k).value=v});
   document.querySelectorAll('[data-tpw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tpw===TP.win));
   const cv=$('#tpC');cv.addEventListener('pointermove',tpCursor);cv.addEventListener('pointerdown',tpCursor);cv.addEventListener('pointerleave',()=>{TP.cur=null;$('#tpCur').classList.add('hide');tpDraw()});
   if(navigator.bluetooth&&navigator.bluetooth.requestLEScan)$('#tpFlag').classList.add('hide');
@@ -1020,6 +1037,9 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id==='lMs'){lsSet('
   if(t.id==='refAuto'){lsSet('refAuto',t.checked);pubRef(t.checked?'auto':(S.ref?String(S.ref.id):''));hbNow();return}
   if(t.id==='bRefSel'){remoteRef(t.value);return}
   if(t.dataset.tpid!=null){tpAssign(t.dataset.tpid,+t.value);return}
+  if(t.dataset&&t.dataset.off!=null){const v=parseFloat(t.value.replace(',','.'));tpOffSet(+t.dataset.off,isFinite(v)?v:0);return}
+  if(t.dataset&&t.dataset.man!=null){const w=+t.dataset.man,m=parseFloat(t.value.replace(',','.')),L=TP.last[w];if(!isFinite(m))return;if(!L||L.rb==null){toast('Nessuna lettura del sensore '+TPW[w]+' da confrontare');return}
+    tpOffSet(w,m-L.rb);toast(`${TPW[w]}: correzione ${(m-L.rb>0?'+':'')+(m-L.rb).toFixed(2)} bar`);return}
   if(['tpTf','tpTr','tpTol','tpAtm'].includes(t.id)){lsSet(t.id,t.value.trim().replace(',','.'));tpTiles();tpDraw();return}
   if(t.id==='tpAll'||t.id==='tpNear'||t.id==='tpHideV'){tpListLater();return}
   if(t.id==='mount'){S.mount=t.value;lsSet('mount',S.mount);if(S.mount==='auto'){S.theta=null;S.alOk=false;S.F={uu:0,uv:0,vv:0,ul:0,vl:0,n:0,sg:0};setChip('#stAl','Si allinea guidando','warn')}else if(S.cal)applyMount();else setChip('#stAl','Premi Calibra a vettura ferma','warn');return}
