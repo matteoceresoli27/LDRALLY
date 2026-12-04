@@ -148,12 +148,17 @@ body.cockpit section:not(.hide){flex:1;min-height:0;display:flex}
 body.drive .setup{display:none}
 .offbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
 .offh{font-weight:800;margin-bottom:4px}
-.offr{display:grid;grid-template-columns:34px 1fr 96px auto 80px 1fr;gap:8px;align-items:center;padding:4px 0}
-.offr input{min-height:38px;padding:6px 8px}
-@media(max-width:560px){.offr{grid-template-columns:34px 1fr 88px;}.offr>span.sub:nth-of-type(2){grid-column:2}}
+.offr{padding:8px 0;border-top:1px solid var(--line)}
+.offr:first-child{border-top:0}
+.offt{display:flex;gap:12px;align-items:baseline;margin-bottom:6px}
+.offc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.offc input{width:104px;min-height:44px;padding:6px 10px}
+.offc .offb{min-width:46px;min-height:44px;font-size:24px;font-weight:800;padding:0 8px;line-height:1}
+.offv{min-width:62px;text-align:center;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.offv.pos{color:var(--acc)}.offv.neg{color:var(--amb)}
 </style></head><body>
 <div class="wrap">
-<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v38</small></h1>
+<header><img src="logo.png" alt="RAN Sport Rally Team"><h1>R4 <span>Live</span> <small class="ver">v39</small></h1>
   <div class="seg" role="group" aria-label="Vista"><button type="button" data-view="dash" aria-pressed="true">Cruscotto</button><button type="button" data-view="ps" aria-pressed="false">PS</button><button type="button" data-view="set" aria-pressed="false">Impostazioni</button></div></header>
 
 <!-- ===================== VETTURA ===================== -->
@@ -223,7 +228,7 @@ body.drive .setup{display:none}
         <div class="field"><label for="tpTol">Tolleranza ± (bar)</label><input id="tpTol" inputmode="decimal" placeholder="0.10"></div>
         <div class="field"><label for="tpAtm">Pressione atmosferica (mbar)</label><input id="tpAtm" inputmode="numeric" placeholder="1013"></div></div>
       <div class="offbox"><div class="offh">Correzione rispetto al manometro del team</div>
-        <div class="sub" style="margin-bottom:6px">Misura la ruota con il vostro manometro e scrivi il valore: l'app calcola da sola la correzione per quel sensore. Oppure scrivi direttamente la correzione (es. +0.05). Vale per tempo reale, grafici e registrazioni.</div>
+        <div class="sub" style="margin-bottom:6px">Misura la ruota con il vostro manometro e scrivi il valore: l'app calcola da sola la correzione per quel sensore. Oppure regola la correzione con i tasti − e + (passi da 0,01 bar). Vale per tempo reale, grafici e registrazioni.</div>
         <div id="tpOffT"></div></div>
       <div class="list" id="tpList"></div>
       <div class="note">Ogni sensore trovato compare qui sotto con pressione e frequenza di invio: scegli a quale ruota appartiene (per riconoscerlo sgonfia un attimo una ruota e guarda quale valore scende). Formati letti: DJTPMS, TPMS con servizio FBB0 e sensori "BR". Le pressioni sono relative (manometro): per i sensori che inviano la pressione assoluta l'app sottrae la pressione atmosferica impostata.</div>
@@ -674,10 +679,12 @@ const tpOff=w=>{const o=TP.off||(TP.off=(()=>{const v=ls('tpOff',null);return Ar
 function tpOffSet(w,v){tpOff(0);TP.off[w]=Math.round((+v||0)*100)/100;lsSet('tpOff',TP.off);
   TP.last=TP.last.map((L,i)=>L&&L.rb!=null?{...L,b:+(L.rb+tpOff(i)).toFixed(3)}:L);tpOffUI();tpTiles();tpDraw()}
 function tpOffUI(){const el=$('#tpOffT');if(!el)return;el.innerHTML=TPW.map((n,w)=>{const L=TP.last[w],raw=L&&L.rb!=null?L.rb:null,o=tpOff(w);
-  return `<div class="offr"><b style="color:${TPC[w]}">${n}</b><span class="sub">sensore ${raw!=null?raw.toFixed(2):'—'}</span>
-  <input data-man="${w}" inputmode="decimal" placeholder="manometro" aria-label="Lettura manometro ${n}">
-  <span class="sub">correzione</span><input data-off="${w}" inputmode="decimal" value="${o?(o>0?'+':'')+o.toFixed(2):''}" placeholder="0.00" aria-label="Correzione ${n} in bar">
-  <span class="sub">→ ${raw!=null?(raw+o).toFixed(2):'—'} bar</span></div>`}).join('')}
+  return `<div class="offr"><div class="offt"><b style="color:${TPC[w]}">${n}</b><span class="sub">sensore ${raw!=null?raw.toFixed(2):'—'} → <b>${raw!=null?(raw+o).toFixed(2):'—'}</b> bar</span></div>
+  <div class="offc"><input data-man="${w}" inputmode="decimal" placeholder="manom." aria-label="Lettura manometro ${n}">
+  <button type="button" class="btn sm offb" data-offd="${w}" data-v="-0.01" aria-label="Correzione ${n} meno 0,01">−</button>
+  <span class="offv${o>0?' pos':o<0?' neg':''}" aria-label="Correzione ${n}">${(o>0?'+':o<0?'−':'')+Math.abs(o).toFixed(2)}</span>
+  <button type="button" class="btn sm offb" data-offd="${w}" data-v="0.01" aria-label="Correzione ${n} più 0,01">+</button>
+  ${o?`<button type="button" class="btn sm" data-offd="${w}" data-v="0" aria-label="Azzera correzione ${n}">0</button>`:''}</div></div>`}).join('')}
 const tpCfg=()=>({tf:tpNum('tpTf',NaN),tr:tpNum('tpTr',NaN),tol:tpNum('tpTol',0.10)||0.10,atm:(parseFloat(ls('tpAtm','1013'))||1013)/1000});
 const hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(' ');
 // dati del costruttore come arriverebbero via radio: i primi due byte sono quelli che il browser usa come "company id"
@@ -1030,6 +1037,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='bLive')liveToggle();else if(b.id==='bRemote')remoteLive();else if(b.id==='bRSens')remoteSens();else if(b.id==='bRCal')remoteCal();else if(b.id==='bConn')boxConnect();else if(b.id==='bClr'){B.trail=[];BS.trace=[];drawMap();drawBoxSpd()}});
 $('#bTiles').addEventListener('change',drawMap);
 document.addEventListener('input',e=>{if(e.target.id==='libQ'){LIB.q=e.target.value;libUI()}if(e.target.id==='libRally')lsSet('libRally',e.target.value)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-offd]');if(!b)return;const w=+b.dataset.offd,dv=+b.dataset.v;tpOffSet(w,dv===0?0:tpOff(w)+dv)});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='lMs'){lsSet('lMs',t.value);return}if(t.id==='tpRx'){lsSet('tpRx',t.checked);t.checked?rxStart():rxStop();return}
   if(t.id==='sbUrl'||t.id==='sbKey'){lsSet(t.id,t.value.trim());lsSet('sbTeam','');sbSync();return}
   if(t.id==='lCode'||t.id==='bCode'){const v=t.value.trim();if(v.length>=4){lsSet('code',v);$('#lCode').value=v;$('#bCode').value=v;lsSet('sbTeam','');S.cloudSess={};sbSync();linkStart()}return}
